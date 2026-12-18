@@ -4,12 +4,12 @@
 
 @layer base {
   body {
-    @apply bg-surface-light font-sans text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+    @apply bg-surface-light font-sans text-ink-body antialiased dark:bg-slate-900 dark:text-slate-100;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl bg-white shadow-soft dark:bg-slate-800 dark:shadow-soft-dark;
+    @apply rounded-2xl border border-slate-200/60 bg-white shadow-soft dark:border-slate-700/60 dark:bg-slate-800 dark:shadow-soft-dark;
   }
 }

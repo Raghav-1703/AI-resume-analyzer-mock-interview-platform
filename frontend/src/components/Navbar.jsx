@@ -16,19 +16,19 @@ export default function Navbar() {
   const linkClass = ({ isActive }) =>
     `text-sm font-medium transition-colors ${
       isActive
-        ? 'text-primary-blue dark:text-primary-cyan'
-        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+        ? 'text-badge-text dark:text-primary-cyan'
+        : 'text-ink-body hover:text-ink-heading dark:text-slate-300 dark:hover:text-slate-100'
     }`;
 
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
+    <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           to="/"
           onClick={closeMenu}
-          className="flex items-center gap-2.5 text-base font-semibold text-slate-900 dark:text-white"
+          className="flex items-center gap-2.5 text-base font-semibold text-ink-heading dark:text-slate-100"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-gradient text-white shadow-soft">
             <Sparkles className="h-5 w-5" />
@@ -48,7 +48,7 @@ export default function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/60 text-ink-body transition-colors hover:bg-slate-100 hover:text-ink-heading dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4" />
@@ -71,7 +71,7 @@ export default function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/60 text-ink-body transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4" />
@@ -85,7 +85,7 @@ export default function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/60 text-ink-body transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -94,7 +94,7 @@ export default function Navbar() {
 
       {/* Mobile dropdown */}
       {menuOpen && (
-        <div className="border-t border-slate-200/80 bg-white/95 px-4 pb-4 pt-2 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
+        <div className="border-t border-slate-200/60 bg-white/95 px-4 pb-4 pt-2 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
           <div className="flex flex-col gap-3">
             {navLinks.map(({ to, label }) => (
               <NavLink
@@ -104,8 +104,8 @@ export default function Navbar() {
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-primary-blue/10 text-primary-blue dark:bg-primary-cyan/10 dark:text-primary-cyan'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                      ? 'bg-badge-bg text-badge-text dark:bg-primary-cyan/15 dark:text-primary-cyan'
+                      : 'text-ink-body hover:bg-slate-100 hover:text-ink-heading dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                   }`
                 }
               >

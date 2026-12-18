@@ -6,18 +6,35 @@ export default {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#0A66FF',
-          blue: '#0A66FF',
-          cyan: '#06B6D4',
+          DEFAULT: '#0767FA',
+          blue: '#0767FA',
+          cyan: '#00B6DC',
         },
         surface: {
           light: '#F1F5F9',
           card: '#FFFFFF',
           dark: '#0F172A',
         },
+        ink: {
+          heading: '#0F172B',
+          body: '#45556C',
+          muted: '#62748E',
+        },
+        badge: {
+          bg: '#DCE9FA',
+          text: '#155DFB',
+        },
+        feature: {
+          blue: '#2B7FFF',
+          cyan: '#00B8DA',
+          green: '#00BC7D',
+        },
+        hero: {
+          blob: '#DFEBFB',
+        },
       },
       backgroundImage: {
-        'primary-gradient': 'linear-gradient(135deg, #0A66FF 0%, #06B6D4 100%)',
+        'primary-gradient': 'linear-gradient(to right, #0767FA, #00B6DC)',
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
