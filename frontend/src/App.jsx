@@ -1,14 +1,20 @@
+import { Route, Routes } from 'react-router-dom';
+import Landing from './pages/Landing.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import About from './pages/About.jsx';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="card max-w-md p-8 text-center">
-        <h1 className="bg-primary-gradient bg-clip-text text-2xl font-bold text-transparent">
-          Smart Career Assistant
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Project scaffold ready.
-        </p>
-      </div>
-    </main>
+    <div className="min-h-screen">
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/about" element={<About />} />
+      </Routes>
+    </div>
   );
 }
