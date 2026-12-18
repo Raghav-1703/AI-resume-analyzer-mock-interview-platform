@@ -1,17 +1,28 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
-const navLinks = [
+const publicLinks = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/about', label: 'About' },
   { to: '/login', label: 'Login' },
 ];
 
+const authedLinks = [
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/about', label: 'About' },
+];
+
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navLinks = user ? authedLinks : publicLinks;
+  const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'Account';
 
   const linkClass = ({ isActive }) =>
     `text-sm font-medium transition-colors ${
@@ -21,6 +32,12 @@ export default function Navbar() {
     }`;
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleLogout = () => {
+    logout();
+    closeMenu();
+    navigate('/login');
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/80 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
@@ -57,12 +74,28 @@ export default function Navbar() {
             )}
           </button>
 
-          <Link
-            to="/register"
-            className="rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
-          >
-            Register
-          </Link>
+          {user ? (
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-ink-heading dark:text-slate-100">
+                {firstName}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/60 bg-white px-3.5 py-2 text-sm font-medium text-ink-body transition-colors hover:bg-slate-100 hover:text-ink-heading dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/register"
+              className="rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+            >
+              Register
+            </Link>
+          )}
         </div>
 
         {/* Mobile controls */}
@@ -113,13 +146,29 @@ export default function Navbar() {
               </NavLink>
             ))}
 
-            <Link
-              to="/register"
-              onClick={closeMenu}
-              className="mt-1 rounded-xl bg-primary-gradient px-4 py-2.5 text-center text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
-            >
-              Register
-            </Link>
+            {user ? (
+              <div className="mt-1 flex items-center justify-between border-t border-slate-200/60 pt-3 dark:border-slate-800">
+                <span className="px-1 text-sm font-medium text-ink-heading dark:text-slate-100">
+                  {firstName}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/60 bg-white px-3.5 py-2 text-sm font-medium text-ink-body transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/register"
+                onClick={closeMenu}
+                className="mt-1 rounded-xl bg-primary-gradient px-4 py-2.5 text-center text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+              >
+                Register
+              </Link>
+            )}
           </div>
         </div>
       )}
