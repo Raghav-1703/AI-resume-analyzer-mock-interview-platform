@@ -157,6 +157,65 @@ In `server.js`, `app.use(errorHandler)` sits *after* all routes. Whenever a cont
 
 ---
 
+## Task 3: Routing, Theme, Navbar, Landing
+
+### What React Context is and why `ThemeContext` uses it
+Normally in React, data flows downward through props. If several components at different depths (like `Navbar`, future pages, and a footer) all need to know whether dark mode is on, passing `theme` and `toggleTheme` through every intermediate component gets messy ("prop drilling").
+
+React Context solves that by letting us store shared state in one provider near the top of the app (`ThemeProvider` in `main.jsx`). Any component inside it can just call `useTheme()` to read `theme` or trigger `toggleTheme` directly.
+
+### How dark mode works end to end
+Four small pieces work together:
+
+1. **Initial value:** `getInitialTheme()` checks `localStorage.getItem('theme')`. If the user picked `'light'` or `'dark'` before, we reuse it. Otherwise we check their OS setting using `window.matchMedia('(prefers-color-scheme: dark)').matches`.
+2. **Updating `<html>`:** a `useEffect` in `ThemeContext.jsx` watches `theme`. When it changes, it adds or removes the `dark` class on `document.documentElement` (`<html>`) and saves the new choice back into `localStorage`.
+3. **Tailwind `dark:` classes:** because `tailwind.config.js` uses `darkMode: 'class'`, every `dark:...` utility class (like `dark:bg-slate-900` or `dark:text-white`) switches on automatically whenever `<html>` has the `dark` class.
+4. **Toggle button:** clicking the sun/moon button in `Navbar.jsx` calls `toggleTheme()`, which flips state between `'light'` and `'dark'` and re-runs the effect.
+
+```jsx
+useEffect(() => {
+  const root = document.documentElement;
+  if (theme === 'dark') {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
+  localStorage.setItem('theme', theme);
+}, [theme]);
+```
+
+### How React Router works
+React apps are Single Page Applications (SPAs): there's only one `index.html`, and JavaScript swaps what's on screen instead of asking the server for a new HTML page every time you click a link.
+
+- `BrowserRouter` (in `main.jsx`) listens to the browser URL bar using the History API.
+- `Routes` and `Route` (in `App.jsx`) match the current path (like `/`, `/login`, `/dashboard`) and render the matching page component.
+- `Link` and `NavLink` replace plain `<a href="...">` tags so navigation happens instantly in React without a full page reload.
+
+### How the `NavLink` active highlight works
+`NavLink` works like `Link`, except React Router checks whether its `to` path matches the current URL and passes `{ isActive }` to its `className` function. In `Navbar.jsx`:
+
+```jsx
+const linkClass = ({ isActive }) =>
+  `text-sm font-medium transition-colors ${
+    isActive
+      ? 'text-primary-blue dark:text-primary-cyan'
+      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+  }`;
+```
+
+That way the page you're currently on automatically stands out in blue (or cyan in dark mode) without any manual URL checking.
+
+### How the mobile hamburger menu uses `useState`
+`Navbar.jsx` tracks whether the mobile dropdown is open with one boolean state:
+
+```jsx
+const [menuOpen, setMenuOpen] = useState(false);
+```
+
+Clicking the hamburger button flips `menuOpen` (`setMenuOpen((prev) => !prev)`), which also swaps the icon between `<Menu />` and `<X />`. The dropdown block only renders when `menuOpen` is `true` (`{menuOpen && (...)}`), and every link inside calls `onClick={closeMenu}` so the menu closes nicely after you navigate.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -182,3 +241,18 @@ Even if both pass the `SELECT id FROM users WHERE email = $1` check, Postgres en
 
 **8. What is the purpose of Express error-handling middleware having four parameters `(err, req, res, next)`?**
 Express recognizes a middleware as an error handler specifically because it accepts four arguments instead of three. When a route or middleware calls `next(err)`, Express skips regular middleware and routes straight to that function.
+
+**9. What is prop drilling, and how does React Context solve it?**
+Prop drilling is passing props through multiple middle components just so a deeply nested component can use them. React Context lets you share state (like the current theme) from a provider at the top so any component below can read it directly with `useContext`.
+
+**10. What is the difference between `<Link>` and `<a href>` in a React app?**
+An `<a href>` triggers a full browser page reload and resets React state. `<Link>` from `react-router-dom` updates the URL via the History API and swaps only the matched component, keeping the app fast and preserving state.
+
+**11. When would you use `NavLink` instead of `Link`?**
+Use `NavLink` whenever you need to style the link differently if it matches the current URL (like highlighting the active tab in a navbar). It passes an `{ isActive }` flag to `className` or `style` automatically.
+
+**12. Why do we check `localStorage` before `prefers-color-scheme` in `ThemeContext`?**
+A user's explicit choice in our app should override their OS default. Checking `localStorage` first remembers what they picked on earlier visits, while `prefers-color-scheme` gives first-time visitors a sensible default.
+
+**13. Why does Tailwind's `darkMode: 'class'` give more control than `darkMode: 'media'`?**
+With `'media'`, dark mode is locked to the user's operating system setting and can't be toggled inside the app. With `'class'`, we control dark mode simply by adding or removing the `dark` class on `<html>`.
