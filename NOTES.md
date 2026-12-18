@@ -1,0 +1,184 @@
+# Smart Career Assistant: Learning Notes
+
+## Task 1: Project Scaffold
+
+### What `server.js` does
+`backend/src/server.js` is the entry point for our backend server. It sets up Express, attaches a few key pieces of middleware, mounts our routes, checks the database connection, and starts listening on a port.
+
+- `express()`: creates the web server app so we can define routes and handle HTTP requests.
+- `cors()`: adds Cross-Origin Resource Sharing headers so our React frontend (running on a different port/domain, like `localhost:5173` or Vercel) is allowed to call our backend (`localhost:5000` or Render).
+- `express.json()`: reads incoming JSON request bodies (like email and password sent from a form) and turns them into `req.body`.
+- `dotenv.config()`: loads secret values from our local `.env` file into `process.env` so we don't hardcode them in code.
+- `GET /api/health`: a tiny endpoint that just returns `{ status: 'ok' }`. It's handy to check if the server is alive during development and after deploying.
+
+```js
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+```
+
+### What `darkMode: 'class'` means in Tailwind
+In `frontend/tailwind.config.js`, we set:
+
+```js
+darkMode: 'class',
+```
+
+Instead of automatically following the user's OS setting (`media`), Tailwind only turns on `dark:` styles when an ancestor element (usually `<html>`) has the `dark` CSS class. Later, building a light/dark mode toggle will just mean adding or removing `class="dark"` on `document.documentElement` (and saving the choice in `localStorage`).
+
+For example, in `frontend/src/index.css`:
+
+```css
+body {
+  @apply bg-surface-light font-sans text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100;
+}
+```
+
+### Why `.env` is gitignored and why `.env.example` exists
+`.env` holds real secrets like `DATABASE_URL`, `JWT_SECRET`, and `GEMINI_API_KEY`. If we committed it to GitHub, anyone viewing the repo could steal our database credentials or rack up bills on our API key.
+
+`.env.example` is the safe template we *do* commit. It lists the exact variable names with fake placeholder values so anyone cloning the project (including future me on a new laptop) knows what needs to go in their own `.env`.
+
+### Why `.gitignore` uses `**/uploads/*` instead of `uploads/*`
+In `.gitignore`, any pattern with a slash (`/`) inside it is anchored to the folder where `.gitignore` lives (the repo root). So `uploads/*` would only match a folder at `<root>/uploads/`, not `<root>/backend/uploads/`.
+
+Adding `**/` in front fixes that so it matches `uploads/` at any depth:
+
+```gitignore
+# Uploads
+**/uploads/*
+!**/uploads/.gitkeep
+```
+
+The second line (`!**/uploads/.gitkeep`) keeps the empty `.gitkeep` file tracked so the `backend/uploads` folder still exists when someone clones the repo, while ignoring every actual file uploaded into it.
+
+### Backend folder structure
+Each folder inside `backend/src/` has one clear job so the codebase stays tidy as it grows:
+
+- `controllers/`: the actual logic for each request (reading `req.body`, talking to the database, sending responses).
+- `routes/`: maps URL paths and HTTP methods (like `POST /api/auth/login`) to the right middleware and controller functions.
+- `middleware/`: functions that run between the request arriving and the response being sent (like checking a JWT or catching errors).
+- `database/`: database connection pool (`db.js`), table definitions (`schema.sql`), and setup scripts (`init.js`).
+- `validations/`: Zod schemas that check incoming request data before controllers use it.
+- `utils/`: small reusable helper functions we'll add later (for example, PDF parsing or Gemini prompt helpers).
+
+---
+
+## Task 2: Database and Auth
+
+### What a `pg` Pool is and why we use it
+In `backend/src/database/db.js`, we create a `Pool` instead of a single `Client`:
+
+```js
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
+```
+
+A single database connection can only handle one thing at a time and breaks if it drops. A `Pool` keeps a small group of reusable connections ready, lends one to each query, and puts it back when done. It handles multiple users hitting our API at the same time and recovers cleanly if a connection closes.
+
+### Why Neon needs `ssl` in the connection config
+Neon hosts PostgreSQL in the cloud, so our data travels over the public internet instead of staying on `localhost`. Neon requires encrypted TLS/SSL connections to protect credentials and user data in transit.
+
+Passing `ssl: { rejectUnauthorized: false }` tells `pg` to encrypt the connection without failing on local certificate chain issues during development.
+
+### How `register` works step by step
+In `backend/src/controllers/authController.js`, `POST /api/auth/register` runs through five steps:
+
+1. **Validate:** runs `registerSchema.safeParse(req.body)`. If any field is bad (missing name, invalid email, password under 8 chars), it returns `400` with details.
+2. **Duplicate check:** queries `SELECT id FROM users WHERE email = $1`. If a row already exists, it returns `409 Conflict`.
+3. **Hash password:** hashes the plain password with `bcryptjs` (`await bcrypt.hash(password, 10)`).
+4. **Insert user:** saves the new user in Postgres and uses `RETURNING id, full_name, email, target_role, skills, created_at` so `password_hash` is never sent back.
+5. **Create token:** signs a JWT containing `{ id, email }` that expires in 7 days, and returns `201` with `{ token, user }`.
+
+Note that `email` gets trimmed and lowercased by Zod first so `Ada@Example.com` and `ada@example.com` are treated as the same account.
+
+### How `login` works step by step
+`POST /api/auth/login` is similar:
+
+1. **Validate:** runs `loginSchema.safeParse(req.body)` to ensure email format and non-empty password.
+2. **Find user:** fetches the user row (including `password_hash`) matching the email. If not found, returns `401`.
+3. **Verify password:** calls `bcrypt.compare(password, row.password_hash)`. If it doesn't match, returns `401` with the *same* generic message (`"Invalid email or password"`) so attackers can't guess which emails exist.
+4. **Strip hash & return token:** removes `password_hash` from the object, signs a 7-day JWT, and returns `200` with `{ token, user }`.
+
+```js
+const { password_hash: _passwordHash, ...user } = row;
+const token = generateToken(user);
+
+return res.status(200).json({ token, user });
+```
+
+### What `bcryptjs` hashing is and why we never store plain passwords
+Hashing is a one-way mathematical scramble: you can turn a password into a hash, but you can't reverse the hash back into the password. Bcrypt also adds a random "salt" so even two users with the same password get completely different hashes, and it's intentionally slow to make brute-force guessing painful.
+
+If our database ever gets leaked, attackers only see unreadable hashes instead of users' real passwords (which people often reuse on other sites).
+
+### Why `bcryptjs` instead of `bcrypt`
+The original `bcrypt` npm package uses native C++ code that has to be compiled with tools like `node-gyp` and Python when installed. That often fails on Windows or certain cloud builds.
+
+`bcryptjs` is written in pure JavaScript, implements the same bcrypt algorithm, works everywhere with zero build tools, and avoids native compilation headaches during installs and Render deployments.
+
+### How JWT works (`header.payload.signature`) and why 7 days
+A JWT (JSON Web Token) is three Base64-encoded parts separated by dots:
+
+- **Header:** metadata like the token type (`JWT`) and signing algorithm (`HS256`).
+- **Payload:** the data we put inside (for us, `{ id, email }`, plus `iat` and `exp` timestamps). Anyone can *read* the payload, so we never put passwords or secrets in it.
+- **Signature:** created by hashing the header + payload together with our secret `JWT_SECRET`. If someone edits the payload (like changing their `id` to someone else's), the signature won't match and `jwt.verify` rejects it.
+
+We set `expiresIn: '7d'` as a balance between security and convenience: users don't have to log in again every hour, but if a token is stolen it still stops working after a week instead of staying valid forever.
+
+### What `authMiddleware` does on `GET /api/auth/me`
+`backend/src/middleware/authMiddleware.js` guards protected routes:
+
+1. Checks for an `Authorization: Bearer <token>` header. If missing or malformed, returns `401`.
+2. Calls `jwt.verify(token, process.env.JWT_SECRET)` to check the signature and expiration.
+3. If valid, attaches `{ id: decoded.id, email: decoded.email }` to `req.user` and calls `next()`.
+4. If invalid or expired, returns `401`.
+
+Then `getMe` in `authController.js` simply trusts `req.user.id`, queries the database for that user (excluding `password_hash`), and returns `{ user }`.
+
+### Why Zod validation exists even though the frontend will validate too
+Frontend validation is great for user experience (instant feedback before submitting), but it's easy to bypass. Anyone can send a request directly to our backend with `curl`, Postman, or a modified browser script.
+
+Validating again on the backend with Zod (`registerSchema` and `loginSchema`) makes sure bad or missing data never reaches our database queries—even if the frontend check is skipped or has a bug.
+
+### Why there is a central `errorHandler` and what `23505` means
+Without a central error handler, every controller would have to repeat its own error-formatting logic, and unexpected errors might leak ugly stack traces (or hang the request).
+
+In `server.js`, `app.use(errorHandler)` sits *after* all routes. Whenever a controller calls `next(err)`, Express jumps straight to `backend/src/middleware/errorHandler.js`, which sends back a clean JSON response like `{ error: '...' }`.
+
+- `entity.parse.failed` → malformed JSON body → returns `400`.
+- `23505` → PostgreSQL's error code for a **unique constraint violation** (for example, if two users try to register the exact same email at the exact same moment and both pass the initial `SELECT` check) → returns `409 Conflict`.
+- Anything unexpected without an explicit `statusCode` logs the error on the server and returns a generic `500 Internal server error` so we don't expose internal details.
+
+---
+
+## Interview Questions I Should Be Able To Answer
+
+**1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
+Encryption is two-way (you can decrypt it back with a key), while hashing is one-way. We hash passwords with bcrypt and a random salt so even if the database leaks, nobody can recover users' real passwords.
+
+**2. How does JWT authentication work without storing sessions on the server?**
+After login, the server signs a token (`header.payload.signature`) with `JWT_SECRET` and sends it to the client. On later requests, the client sends it in the `Authorization: Bearer` header, and the server just verifies the signature and expiry instead of looking up a session table.
+
+**3. Can anyone read what's inside a JWT payload?**
+Yes—the header and payload are only Base64-encoded, not encrypted. The signature only prevents *tampering*, so you should never put passwords or sensitive secrets inside a JWT.
+
+**4. Why do we validate requests on the backend with Zod if the frontend already validates the form?**
+Frontend validation is only for UX and can be bypassed easily using Postman, `curl`, or devtools. Backend validation is what actually protects the API and database from malformed or malicious input.
+
+**5. What is a database connection pool, and why use it instead of one connection?**
+A pool keeps multiple reusable connections open so concurrent requests can run queries without waiting on a single connection. It also handles dropped connections gracefully and avoids the cost of opening a brand-new TCP/SSL connection on every request.
+
+**6. Why did we return the same error message for "email not found" and "wrong password" on login?**
+Returning `"Invalid email or password"` for both prevents user enumeration. Otherwise, an attacker could test thousands of emails to discover which accounts are registered on the platform.
+
+**7. What happens if two users register the same email at the exact same millisecond?**
+Even if both pass the `SELECT id FROM users WHERE email = $1` check, Postgres enforces the `UNIQUE` constraint on `email` and throws error code `23505`. Our central `errorHandler` catches `23505` and cleanly returns `409 Conflict`.
+
+**8. What is the purpose of Express error-handling middleware having four parameters `(err, req, res, next)`?**
+Express recognizes a middleware as an error handler specifically because it accepts four arguments instead of three. When a route or middleware calls `next(err)`, Express skips regular middleware and routes straight to that function.
