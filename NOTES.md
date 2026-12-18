@@ -216,6 +216,69 @@ Clicking the hamburger button flips `menuOpen` (`setMenuOpen((prev) => !prev)`),
 
 ---
 
+## Task 4: Auth Frontend
+
+### How `AuthContext` restores a session
+React state resets whenever the user refreshes the page. Without session restoration, refreshing `/dashboard` would immediately log them out even though their JWT is still saved.
+
+In `frontend/src/context/AuthContext.jsx`, when the app loads:
+
+1. `token` is initialized from `localStorage.getItem('token')`.
+2. If a token exists, `loading` starts as `true` so protected pages wait before redirecting.
+3. A `useEffect` calls `authService.getMe()` (`GET /api/auth/me`).
+4. If the backend accepts the token, we store `data.user` in state. If it fails (expired, tampered, or deleted user), we remove the token from `localStorage` and reset `user` and `token` to `null`.
+5. Either way, `finally` sets `loading` to `false`.
+
+### How the Axios interceptor works
+Instead of manually adding `headers: { Authorization: 'Bearer ...' }` to every API call, we register a request interceptor once in `frontend/src/services/api.js`:
+
+```js
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+```
+
+Every time any service (like `authService.getMe()` or future resume endpoints) makes a request through `api`, Axios runs this function right before sending it and automatically attaches the Bearer token if one is saved.
+
+### How `ProtectedRoute` works
+`frontend/src/components/ProtectedRoute.jsx` wraps private pages like `/dashboard`:
+
+- While `loading` is `true`, it shows a spinning loader so a logged-in user doesn't get flashed over to `/login` during refresh.
+- Once `loading` is `false`, if `!user`, it renders `<Navigate to="/login" replace />` (using `replace` so hitting the browser Back button won't bounce them back to the protected route).
+- Otherwise, it renders `children`.
+
+We also added a small `GuestRoute` wrapper around `/login` and `/register` in `App.jsx` that sends already-logged-in users straight to `/dashboard`.
+
+### How `react-hook-form` validation works
+Instead of writing separate `useState` variables and `onChange` handlers for every input, `react-hook-form` uses uncontrolled inputs wired up with `{...register('fieldName', rules)}`.
+
+```jsx
+{...register('password', {
+  required: 'Password is required',
+  minLength: {
+    value: 8,
+    message: 'Password must be at least 8 characters',
+  },
+})}
+```
+
+When the form submits, `handleSubmit(onSubmit)` runs all the rules first. If anything fails, `onSubmit` doesn't run and `formState.errors` fills with the exact field error messages we display below each input. We also get `formState.isSubmitting` for free to disable the button and show a spinner while waiting for the API.
+
+### Storing the token in `localStorage` and the security trade-off
+Storing the JWT in `localStorage` is simple and works cleanly when the React app (Vercel) and Express API (Render) live on different domains—you don't have to wrestle with cross-site cookie flags or CORS credentials during early development.
+
+The trade-off is security:
+- **`localStorage` (XSS risk):** any JavaScript running on the page can read `localStorage.getItem('token')`. If an attacker manages to inject a script (Cross-Site Scripting / XSS), they can steal the token.
+- **`httpOnly` cookies (CSRF risk):** cookies marked `HttpOnly` cannot be read by JavaScript, which protects against XSS token theft, and the browser sends them automatically. The downside is you have to defend against CSRF (using `SameSite` flags and/or CSRF tokens) and configure cross-origin credentials carefully.
+
+For a learning project, `localStorage` + a shortish expiry + never rendering untrusted HTML is easy to reason about, and moving to `httpOnly` cookies is a great production upgrade later.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -256,3 +319,18 @@ A user's explicit choice in our app should override their OS default. Checking `
 
 **13. Why does Tailwind's `darkMode: 'class'` give more control than `darkMode: 'media'`?**
 With `'media'`, dark mode is locked to the user's operating system setting and can't be toggled inside the app. With `'class'`, we control dark mode simply by adding or removing the `dark` class on `<html>`.
+
+**14. Why does `AuthContext` keep a `loading` state while restoring the session?**
+Calling `GET /api/auth/me` is asynchronous, so right after a page refresh `user` is briefly `null` even if the token is valid. Without `loading`, `ProtectedRoute` would wrongly redirect logged-in users to `/login` before `/me` responds.
+
+**15. What is an Axios request interceptor and why use it for JWTs?**
+An interceptor is a function Axios runs automatically before every request leaves the client. Putting the `Authorization: Bearer <token>` logic there avoids repeating the same header setup in every API call and keeps services cleaner.
+
+**16. Why use `replace` in `<Navigate to="/login" replace />`?**
+Without `replace`, redirecting adds `/login` on top of the browser history stack, so pressing Back takes the user straight back to the protected page and triggers the redirect again. `replace` swaps the current history entry instead.
+
+**17. How does `react-hook-form` reduce re-renders compared to standard controlled inputs?**
+Controlled inputs store every keystroke in React state, re-rendering the component on every letter typed. `react-hook-form` uses refs under the hood (uncontrolled inputs) and only re-renders when validation state or submission status actually changes.
+
+**18. What is the security trade-off between storing JWTs in `localStorage` vs `HttpOnly` cookies?**
+`localStorage` is easy to use across separate frontend/backend domains, but vulnerable to XSS because any JavaScript on the page can read it. `HttpOnly` cookies hide the token from JavaScript (protecting against XSS theft) but require careful `SameSite`/CORS setup and CSRF protection.
