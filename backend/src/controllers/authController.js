@@ -1,20 +1,12 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../database/db.js';
+import config from '../utils/config.js';
 import { registerSchema, loginSchema } from '../validations/authValidation.js';
 
-const SALT_ROUNDS = 10;
-
 function generateToken(user) {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    const err = new Error('JWT_SECRET is not configured');
-    err.statusCode = 500;
-    throw err;
-  }
-
-  return jwt.sign({ id: user.id, email: user.email }, secret, {
-    expiresIn: '7d',
+  return jwt.sign({ id: user.id, email: user.email }, config.jwtSecret, {
+    expiresIn: config.jwtExpiresIn,
   });
 }
 
@@ -44,7 +36,7 @@ export async function register(req, res, next) {
       return res.status(409).json({ error: 'Email is already registered' });
     }
 
-    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+    const passwordHash = await bcrypt.hash(password, config.bcryptSaltRounds);
 
     const result = await pool.query(
       `INSERT INTO users (full_name, email, password_hash, target_role, skills)

@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import config from '../utils/config.js';
 
 export default function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -11,15 +12,8 @@ export default function authMiddleware(req, res, next) {
     return res.status(401).json({ error: 'Authorization token required' });
   }
 
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    const err = new Error('JWT_SECRET is not configured');
-    err.statusCode = 500;
-    return next(err);
-  }
-
   try {
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, config.jwtSecret);
     req.user = { id: decoded.id, email: decoded.email };
     return next();
   } catch {
