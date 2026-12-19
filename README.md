@@ -34,6 +34,10 @@ AI resume analyzer and mock interview platform.
 | `POST` | `/api/auth/register` | Public | Register a new user and return JWT + user |
 | `POST` | `/api/auth/login` | Public | Authenticate user and return JWT + user |
 | `GET` | `/api/auth/me` | Bearer JWT | Return the currently authenticated user |
+| `POST` | `/api/resumes` | Bearer JWT | Upload a PDF resume (`resume` field, max 5 MB), extract text, and save |
+| `GET` | `/api/resumes` | Bearer JWT | List current user's resumes with a 200-char preview |
+| `GET` | `/api/resumes/:id` | Bearer JWT | Return full extracted text for one resume owned by the user |
+| `DELETE` | `/api/resumes/:id` | Bearer JWT | Delete a resume owned by the user |
 
 ## Environment Variables (`backend/.env`)
 
