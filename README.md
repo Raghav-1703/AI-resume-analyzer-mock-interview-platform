@@ -35,3 +35,14 @@ AI resume analyzer and mock interview platform.
 | `POST` | `/api/auth/login` | Public | Authenticate user and return JWT + user |
 | `GET` | `/api/auth/me` | Bearer JWT | Return the currently authenticated user |
 
+## Environment Variables (`backend/.env`)
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `PORT` | `5000` | Port for the Express server |
+| `DATABASE_URL` | — | PostgreSQL (Neon) connection string |
+| `JWT_SECRET` | *(required)* | Secret key used to sign and verify JWTs |
+| `JWT_EXPIRES_IN` | `7d` | JWT expiration duration (e.g. `1h`, `7d`) |
+| `BCRYPT_SALT_ROUNDS` | `12` | Salt rounds used when hashing passwords with `bcryptjs` |
+| `GEMINI_API_KEY` | — | Google Gemini API key |
+

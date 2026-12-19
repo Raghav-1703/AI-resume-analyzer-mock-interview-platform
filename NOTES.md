@@ -334,3 +334,15 @@ Controlled inputs store every keystroke in React state, re-rendering the compone
 
 **18. What is the security trade-off between storing JWTs in `localStorage` vs `HttpOnly` cookies?**
 `localStorage` is easy to use across separate frontend/backend domains, but vulnerable to XSS because any JavaScript on the page can read it. `HttpOnly` cookies hide the token from JavaScript (protecting against XSS theft) but require careful `SameSite`/CORS setup and CSRF protection.
+
+---
+
+## Bugs I Faced / Config Notes
+
+### Why JWT expiry and bcrypt salt rounds are in `.env`
+Earlier we hardcoded `'7d'` and `SALT_ROUNDS = 10` right inside `authController.js` and read `process.env.JWT_SECRET` in two separate files. Moving them into `backend/src/utils/config.js` gives us a few real benefits:
+
+- **Change without touching code:** if we want shorter-lived tokens (`1d`) or stronger hashing (`12` or `13` rounds), we just update environment variables instead of editing and recommitting source files.
+- **Faster tests:** bcrypt is intentionally slow, so automated tests can set `BCRYPT_SALT_ROUNDS=4` to run quickly without weakening production.
+- **Different values per environment:** local dev, staging, and production on Render can each use their own expiry and salt settings from one central place.
+- **Fail fast on startup:** `config.js` calls `dotenv.config()` itself (important in ES modules because imports run before `server.js` executes!) and throws a clear error immediately if `JWT_SECRET` is missing instead of waiting for the first login request to fail.
