@@ -14,6 +14,7 @@ import StatCard from '../components/dashboard/StatCard.jsx';
 import QuickActionCard from '../components/dashboard/QuickActionCard.jsx';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
 import SkillChips from '../components/dashboard/SkillChips.jsx';
+import DashboardSkeleton from '../components/dashboard/DashboardSkeleton.jsx';
 
 // Replace with real API data once resumes & interviews endpoints are ready
 const DASHBOARD_DATA = {
@@ -76,10 +77,14 @@ const DASHBOARD_DATA = {
 };
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
-  const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'there';
-  const targetRole = user?.target_role?.trim() || 'Role not set yet';
+  if (loading || !user) {
+    return <DashboardSkeleton />;
+  }
+
+  const firstName = user.full_name?.trim().split(/\s+/)[0] || 'there';
+  const targetRole = user.target_role?.trim() || 'Role not set yet';
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
