@@ -7,3 +7,12 @@ CREATE TABLE IF NOT EXISTS users (
   skills TEXT,
   created_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  extracted_text TEXT NOT NULL,
+  page_count INTEGER,
+  created_at TIMESTAMP DEFAULT NOW()
+);
