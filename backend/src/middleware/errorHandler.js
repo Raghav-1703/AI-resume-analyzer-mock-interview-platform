@@ -1,4 +1,20 @@
+import multer from 'multer';
+
 export default function errorHandler(err, _req, res, _next) {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res
+        .status(400)
+        .json({ error: 'File is too large. Maximum allowed size is 5 MB.' });
+    }
+    if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({
+        error: 'Unexpected file field. Please upload using the "resume" field.',
+      });
+    }
+    return res.status(400).json({ error: err.message || 'File upload failed' });
+  }
+
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON payload' });
   }
