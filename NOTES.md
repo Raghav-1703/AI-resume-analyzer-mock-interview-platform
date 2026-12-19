@@ -369,6 +369,58 @@ Keeping two separate layout routes in `App.jsx` guarantees we never accidentally
 
 ---
 
+## Task 5: Resume Upload and Parsing
+
+### What `multer` is
+Express's `express.json()` only understands JSON bodies—it can't read uploaded files. `multer` is Express middleware built to handle `multipart/form-data` requests (file uploads). In `backend/src/middleware/uploadMiddleware.js`, we configure it with a 5 MB limit, a `fileFilter` allowing only `application/pdf`, and `upload.single('resume')`, which puts the uploaded file on `req.file`.
+
+### `memoryStorage` vs `diskStorage` (and why we chose memory)
+- `diskStorage`: writes every uploaded file to a folder on the server's hard drive.
+- `memoryStorage`: keeps the file temporarily in RAM as a `Buffer` (`req.file.buffer`), which disappears as soon as the request finishes.
+
+Because we only need the PDF bytes long enough to extract text (and our files are capped at 5 MB), `memoryStorage` is cleaner, faster, and leaves no leftover temp files to clean up.
+
+### How `pdf-parse` works
+`backend/src/utils/pdfParser.js` passes `req.file.buffer` directly into `pdf-parse` and gets back `{ text, numpages }`. We import it as `'pdf-parse/lib/pdf-parse.js'` (pinned to `1.1.1`) to avoid the package's infamous debug-mode bug where importing the main entry crashes in ESM projects looking for a test PDF.
+
+We also trim whitespace and reject PDFs whose extracted text is empty—that usually means the user uploaded a scanned image PDF with no selectable text layer.
+
+### Why we store extracted text instead of PDF files
+We're deploying the backend on Render, which uses an **ephemeral filesystem**: any files saved to disk disappear whenever the server restarts or redeploys. Storing the extracted text directly in PostgreSQL (Neon) means resume data survives restarts, works with zero extra cloud storage setup, and is immediately ready for Gemini AI analysis later.
+
+### Checking ownership on every query (authentication vs authorization)
+- **Authentication** asks *"who are you?"* — `authMiddleware` proves you have a valid JWT and sets `req.user.id`.
+- **Authorization** asks *"are you allowed to touch this record?"* — just being logged in shouldn't let you view or delete someone else's resume by guessing `/api/resumes/2`.
+
+Every query in `resumeController.js` scopes to `user_id`:
+
+```sql
+SELECT id, file_name, extracted_text, page_count, created_at
+FROM resumes
+WHERE id = $1 AND user_id = $2
+```
+
+If another user's ID is requested, zero rows come back and we return `404` (without leaking whether that resume exists).
+
+### What `multipart/form-data` is
+Normal forms and API calls send text (`application/json`). When a request includes binary file data (like a PDF), the browser uses `FormData` and encodes the request body as `multipart/form-data`, splitting fields and files into separate boundary-separated parts so the server can read them safely.
+
+### Why `ON DELETE CASCADE`
+In `backend/src/database/schema.sql`, `user_id` uses:
+
+```sql
+user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
+```
+
+That links each resume to its owner and guarantees that if a user account is ever deleted, PostgreSQL automatically deletes all their resumes too—preventing orphan rows.
+
+### How the Dashboard fetches data with `useEffect`
+On load, `Dashboard.jsx` calls `getResumes()` inside a `useEffect` that watches `[user]`:
+- It sets an `isMounted` flag so we don't update state if the user navigates away mid-request.
+- It stores the returned array in `resumes` state, updates the `"Resumes Uploaded"` stat card count, and displays `resumes[0]` (the newest resume) inside the `"Latest Resume Review"` panel.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -449,6 +501,21 @@ Wrapping the layout route guards `/dashboard`, `/resumes`, and `/profile` (plus 
 **26. Why keep `collapsed` styles scoped to `lg:` instead of applying them on mobile too?**
 On mobile, the sidebar acts as a slide-in drawer with plenty of room when open. Scoping collapsed icon-only styles to `lg:` ensures mobile users always see full readable labels instead of cramped icons.
 
+**27. What is the difference between authentication and authorization in an API?**
+Authentication verifies who the user is (our JWT check in `authMiddleware`). Authorization verifies what that user is allowed to access (checking `WHERE id = $1 AND user_id = $2` so nobody can read or delete another user's resume).
+
+**28. Why did we return `404 Not Found` instead of `403 Forbidden` when someone requests another user's resume ID?**
+Returning `404` avoids confirming whether a resume with that ID actually exists for someone else (preventing information leakage / ID enumeration).
+
+**29. Why use `multer.memoryStorage()` instead of saving uploaded PDFs to disk on Render?**
+Render's filesystem is ephemeral, so uploaded files vanish on every restart or redeploy. Keeping small PDFs (≤ 5 MB) in memory just to extract text avoids orphan files and stores the durable text directly in PostgreSQL.
+
+**30. Why does `GET /api/resumes` return only a 200-character preview instead of `extracted_text`?**
+Sending full multi-page resume text for every card in a list wastes bandwidth and slows down the page. The list only needs metadata + a short preview (`LEFT(extracted_text, 200)`), while `GET /api/resumes/:id` loads the full text only when the user clicks "View".
+
+**31. What happens if a user uploads a scanned PDF (just images of pages)?**
+`pdf-parse` only reads embedded text layers, not images (no OCR). It returns an empty string after `.trim()`, and our `pdfParser.js` catches that and returns a friendly `400` error asking for a text-based PDF.
+
 ---
 
 ## Bugs I Faced / Config Notes
@@ -460,3 +527,6 @@ Earlier we hardcoded `'7d'` and `SALT_ROUNDS = 10` right inside `authController.
 - **Faster tests:** bcrypt is intentionally slow, so automated tests can set `BCRYPT_SALT_ROUNDS=4` to run quickly without weakening production.
 - **Different values per environment:** local dev, staging, and production on Render can each use their own expiry and salt settings from one central place.
 - **Fail fast on startup:** `config.js` calls `dotenv.config()` itself (important in ES modules because imports run before `server.js` executes!) and throws a clear error immediately if `JWT_SECRET` is missing instead of waiting for the first login request to fail.
+
+### Vite `.env` gotcha
+Vite only reads `.env` files when the dev server **starts up** (or during `npm run build`), and it only exposes variables that start with `VITE_` (like `VITE_API_URL`) to browser code via `import.meta.env`. If you edit `frontend/.env` and wonder why `import.meta.env.VITE_API_URL` is still `undefined` or stale, restart `npm run dev` and double-check the `VITE_` prefix.
