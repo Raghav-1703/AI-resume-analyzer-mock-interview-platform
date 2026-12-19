@@ -319,6 +319,56 @@ Instead of showing a broken-looking blank box, our `EmptyState` card clearly exp
 
 ---
 
+## Task: Sidebar Layout
+
+### Nested routes and `<Outlet />`
+In React Router, you can nest `<Route>` tags inside a parent `<Route element={<SomeLayout />}>` that doesn't have a `path`. The parent renders the shared shell (like a navbar or sidebar), and `<Outlet />` acts as a slot showing whichever child route matches the current URL:
+
+```jsx
+<Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+  <Route path="/dashboard" element={<Dashboard />} />
+  <Route path="/resumes" element={<Resumes />} />
+  <Route path="/profile" element={<Profile />} />
+</Route>
+```
+
+That way the sidebar stays mounted (no flicker, no lost scroll/drawer state) as you switch between Dashboard, Resumes, and Profile.
+
+### Layout components vs page components
+- **Layout components** (`PublicLayout`, `DashboardLayout`, `Sidebar`, `Navbar`) handle the shared frame around pages—navigation, top bars, drawers, and theme toggles.
+- **Page components** (`Landing`, `Dashboard`, `Resumes`, `Profile`, `Login`, `Register`) only care about the content inside that frame.
+
+Keeping those separated means a new logged-in page automatically gets the sidebar, top bar, auth guard, and dark mode without copying any chrome.
+
+### How collapse state is stored in `localStorage`
+In `DashboardLayout.jsx`, the desktop sidebar width (`w-64` vs `lg:w-[72px]`) is controlled by a boolean saved in `localStorage`:
+
+```jsx
+const [collapsed, setCollapsed] = useState(
+  () => localStorage.getItem('sidebar-collapsed') === 'true'
+);
+
+useEffect(() => {
+  localStorage.setItem('sidebar-collapsed', String(collapsed));
+}, [collapsed]);
+```
+
+Passing a function to `useState` (lazy initializer) reads `localStorage` only once on mount. When the user clicks the little circular edge button, `collapsed` flips, the `useEffect` saves `'true'` or `'false'`, and on desktop the text labels hide while `title` attributes give hover tooltips on each icon.
+
+### How the mobile drawer works with `useState`
+Below the `lg` breakpoint, the sidebar doesn't shrink to icons—it slides off-screen (`-translate-x-full`) and becomes a fixed drawer:
+
+- `mobileOpen` starts as `false` in `DashboardLayout.jsx`.
+- Clicking the hamburger button in the slim top bar sets `mobileOpen` to `true`, sliding the sidebar in (`translate-x-0`) and rendering a dimmed backdrop overlay (`fixed inset-0 bg-slate-900/50`).
+- Clicking the overlay, the `X` button, any nav link, or Logout sets `mobileOpen` back to `false`.
+
+### Why public and private pages use different layouts
+Marketing and auth pages (`/`, `/about`, `/login`, `/register`) work best with a simple horizontal top `Navbar` and lots of open space. Logged-in workspace pages (`/dashboard`, `/resumes`, `/profile`) need fast switching between multiple app sections, which fits a collapsible `Sidebar` and slim top bar much better.
+
+Keeping two separate layout routes in `App.jsx` guarantees we never accidentally show both navbars at once, and logged-in visitors on `/` or `/about` just see a clean `"Go to Dashboard"` button in the public navbar.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -386,6 +436,18 @@ A skeleton mimics the final shape of the page with pulsing gray placeholders, so
 
 **22. What happens in JavaScript if you call `.split(',')` on a string with extra commas or whitespace?**
 `"React, , SQL ".split(',')` produces `["React", " ", " SQL "]`, which would render ugly spaces or blank chips. Chaining `.map(s => s.trim()).filter(Boolean)` cleans up the whitespace and removes empty entries.
+
+**23. What does `<Outlet />` do in React Router?**
+`<Outlet />` is a placeholder inside a parent layout route where React Router renders the matching nested child route. It lets you share persistent UI like a sidebar or navbar across multiple pages without repeating wrapper code.
+
+**24. Why wrap `<DashboardLayout />` in `<ProtectedRoute>` once instead of wrapping every single child route?**
+Wrapping the layout route guards `/dashboard`, `/resumes`, and `/profile` (plus any future private pages) in one place. It avoids forgetting an auth check when adding a new route later.
+
+**25. Why use a lazy initializer function inside `useState(() => localStorage.getItem(...))`?**
+`localStorage.getItem` is synchronous I/O. Passing a function ensures React only runs it on the initial render instead of re-reading `localStorage` on every subsequent re-render.
+
+**26. Why keep `collapsed` styles scoped to `lg:` instead of applying them on mobile too?**
+On mobile, the sidebar acts as a slide-in drawer with plenty of room when open. Scoping collapsed icon-only styles to `lg:` ensures mobile users always see full readable labels instead of cramped icons.
 
 ---
 
