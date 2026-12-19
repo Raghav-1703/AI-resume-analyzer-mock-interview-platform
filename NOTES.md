@@ -279,6 +279,46 @@ For a learning project, `localStorage` + a shortish expiry + never rendering unt
 
 ---
 
+## Task: Dashboard UI
+
+### How components are composed and reused with props
+Instead of keeping one giant 280-line `Dashboard.jsx` full of repeated card markup, we split the repeated pieces into four small components inside `frontend/src/components/dashboard/`:
+
+- `StatCard.jsx` (takes `icon`, `value`, `label`, `iconBg`)
+- `QuickActionCard.jsx` (takes `icon`, `iconBg`, `title`, `description`, `buttonLabel`, `disabled`, `onClick`)
+- `EmptyState.jsx` (takes `icon`, `title`, `description`, `buttonLabel`, `disabled`, `onClick`)
+- `SkillChips.jsx` (takes `skills`)
+- `DashboardSkeleton.jsx` (renders matching `animate-pulse` gray placeholders while loading)
+
+Now `Dashboard.jsx` just reads like an outline of the page, and changing the look of every stat card or empty state only takes an edit in one file.
+
+### Why the data sits in one object
+At the top of `Dashboard.jsx`, we keep `DASHBOARD_DATA` with `stats`, `quickActions`, `latestResumeReview`, and `recentInterviews`. Right now those hold placeholder values (`0`, `'--'`, `null`, `[]`).
+
+Keeping them in one place means when the resume and interview APIs are ready, we don't have to hunt through JSX to replace hardcoded strings—we just swap that object for state loaded from the backend.
+
+### How `skills.split(',')` and `trim()` work
+In PostgreSQL, `skills` is stored as a single comma-separated `TEXT` string like `"React, Node.js, , PostgreSQL "`. In `SkillChips.jsx`:
+
+```js
+const skillList = (skills || '')
+  .split(',')
+  .map((skill) => skill.trim())
+  .filter(Boolean);
+```
+
+- `(skills || '')` protects us if `skills` is `null` or `undefined`.
+- `.split(',')` cuts the string into an array wherever there's a comma.
+- `.map((skill) => skill.trim())` strips leading/trailing spaces around each skill.
+- `.filter(Boolean)` drops any empty strings (for example from a trailing comma like `"React, Node.js,"`).
+
+### What empty states are and why they matter in UX
+An empty state is what a user sees when a section has no data yet—like a brand-new user who hasn't uploaded a resume or taken a mock interview.
+
+Instead of showing a broken-looking blank box, our `EmptyState` card clearly explains *why* it's empty and *what action* fills it (with a disabled `"Coming soon"` button for features not built yet). That makes the app feel intentional and guides new users on what to do next.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -334,6 +374,18 @@ Controlled inputs store every keystroke in React state, re-rendering the compone
 
 **18. What is the security trade-off between storing JWTs in `localStorage` vs `HttpOnly` cookies?**
 `localStorage` is easy to use across separate frontend/backend domains, but vulnerable to XSS because any JavaScript on the page can read it. `HttpOnly` cookies hide the token from JavaScript (protecting against XSS theft) but require careful `SameSite`/CORS setup and CSRF protection.
+
+**19. When should you extract a piece of JSX into its own React component?**
+Extract it when the same layout repeats (like our 4 `StatCard`s or 2 `EmptyState`s) or when a page becomes long and hard to scan. Small prop-driven components are easier to read, test, and update consistently.
+
+**20. Why use `key={stat.label}` instead of array index when mapping React lists?**
+Stable unique keys help React track which exact item changed, moved, or got removed between renders. Using the array index can cause subtle UI or state bugs if items are reordered or deleted later.
+
+**21. Why use a skeleton loader instead of just a spinner on a dashboard?**
+A skeleton mimics the final shape of the page with pulsing gray placeholders, so the layout feels faster and doesn't jump around as much when data arrives (less Cumulative Layout Shift).
+
+**22. What happens in JavaScript if you call `.split(',')` on a string with extra commas or whitespace?**
+`"React, , SQL ".split(',')` produces `["React", " ", " SQL "]`, which would render ugly spaces or blank chips. Chaining `.map(s => s.trim()).filter(Boolean)` cleans up the whitespace and removes empty entries.
 
 ---
 
