@@ -1,13 +1,25 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import DashboardLayout from './components/layout/DashboardLayout.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Resumes from './pages/Resumes.jsx';
+import Profile from './pages/Profile.jsx';
 import About from './pages/About.jsx';
+
+function PublicLayout() {
+  return (
+    <div className="min-h-screen">
+      <Navbar />
+      <Outlet />
+    </div>
+  );
+}
 
 function GuestRoute({ children }) {
   const { user, loading } = useAuth();
@@ -32,10 +44,11 @@ function GuestRoute({ children }) {
 
 export default function App() {
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <Routes>
+    <Routes>
+      {/* Public pages with top Navbar */}
+      <Route element={<PublicLayout />}>
         <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
         <Route
           path="/login"
           element={
@@ -52,16 +65,20 @@ export default function App() {
             </GuestRoute>
           }
         />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/about" element={<About />} />
-      </Routes>
-    </div>
+      </Route>
+
+      {/* Private pages with collapsible Sidebar layout (no top Navbar) */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/resumes" element={<Resumes />} />
+        <Route path="/profile" element={<Profile />} />
+      </Route>
+    </Routes>
   );
 }
