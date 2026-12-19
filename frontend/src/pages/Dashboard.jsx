@@ -7,7 +7,6 @@ import {
   MessageSquareCode,
   TrendingUp,
   Upload,
-  User,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import StatCard from '../components/dashboard/StatCard.jsx';
@@ -76,6 +75,13 @@ const DASHBOARD_DATA = {
   recentInterviews: [],
 };
 
+function getInitials(fullName) {
+  const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function Dashboard() {
   const { user, loading } = useAuth();
 
@@ -85,20 +91,58 @@ export default function Dashboard() {
 
   const firstName = user.full_name?.trim().split(/\s+/)[0] || 'there';
   const targetRole = user.target_role?.trim() || 'Role not set yet';
+  const initials = getInitials(user.full_name);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+    <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       {/* Welcome header */}
       <section>
-        <h1 className="text-3xl font-bold tracking-tight text-ink-heading dark:text-slate-100">
+        <h2 className="text-3xl font-bold tracking-tight text-ink-heading dark:text-slate-100">
           Welcome back, {firstName}
-        </h1>
+        </h2>
         <p className="mt-1.5 text-sm text-ink-muted dark:text-slate-400 sm:text-base">
           Target role:{' '}
           <span className="font-medium text-ink-body dark:text-slate-200">
             {targetRole}
           </span>
         </p>
+      </section>
+
+      {/* Profile summary card (top, wide) */}
+      <section className="card p-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4 sm:items-center">
+            <div
+              aria-hidden="true"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-gradient text-lg font-bold text-white shadow-soft"
+            >
+              {initials}
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <h3 className="truncate text-lg font-semibold text-ink-heading dark:text-slate-100">
+                {user.full_name || '—'}
+              </h3>
+              <div className="flex flex-col gap-1 text-sm text-ink-body dark:text-slate-300 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Mail className="h-4 w-4 shrink-0 text-ink-muted dark:text-slate-400" />
+                  <span className="truncate">{user.email || '—'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Briefcase className="h-4 w-4 shrink-0 text-ink-muted dark:text-slate-400" />
+                  <span className="truncate">{targetRole}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-200/60 pt-4 dark:border-slate-700/60 lg:max-w-md lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-muted dark:text-slate-400">
+              Skills
+            </p>
+            <SkillChips skills={user.skills} />
+          </div>
+        </div>
       </section>
 
       {/* Row of 4 stat cards */}
@@ -110,9 +154,9 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <section>
-        <h2 className="mb-4 text-lg font-semibold text-ink-heading dark:text-slate-100">
+        <h3 className="mb-4 text-lg font-semibold text-ink-heading dark:text-slate-100">
           Quick Actions
-        </h2>
+        </h3>
         <div className="grid gap-4 md:grid-cols-3">
           {DASHBOARD_DATA.quickActions.map((action) => (
             <QuickActionCard key={action.title} {...action} />
@@ -123,9 +167,9 @@ export default function Dashboard() {
       {/* Two side-by-side panels */}
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="card p-6">
-          <h2 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
+          <h3 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
             Latest Resume Review
-          </h2>
+          </h3>
           {!DASHBOARD_DATA.latestResumeReview && (
             <EmptyState
               icon={FileText}
@@ -138,9 +182,9 @@ export default function Dashboard() {
         </div>
 
         <div className="card p-6">
-          <h2 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
+          <h3 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
             Recent Interviews
-          </h2>
+          </h3>
           {DASHBOARD_DATA.recentInterviews.length === 0 && (
             <EmptyState
               icon={MessageSquareCode}
@@ -150,39 +194,6 @@ export default function Dashboard() {
               disabled
             />
           )}
-        </div>
-      </section>
-
-      {/* Profile summary card */}
-      <section className="card p-6">
-        <h2 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
-          Profile Summary
-        </h2>
-
-        <div className="mt-5 grid gap-6 md:grid-cols-2">
-          <div className="space-y-3 text-sm">
-            <div className="flex items-center gap-3 text-ink-body dark:text-slate-300">
-              <User className="h-4 w-4 shrink-0 text-ink-muted dark:text-slate-400" />
-              <span className="font-medium text-ink-heading dark:text-slate-100">
-                {user?.full_name || '—'}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 text-ink-body dark:text-slate-300">
-              <Mail className="h-4 w-4 shrink-0 text-ink-muted dark:text-slate-400" />
-              <span>{user?.email || '—'}</span>
-            </div>
-            <div className="flex items-center gap-3 text-ink-body dark:text-slate-300">
-              <Briefcase className="h-4 w-4 shrink-0 text-ink-muted dark:text-slate-400" />
-              <span>{targetRole}</span>
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-2.5 text-xs font-medium uppercase tracking-wide text-ink-muted dark:text-slate-400">
-              Skills
-            </p>
-            <SkillChips skills={user?.skills} />
-          </div>
         </div>
       </section>
     </main>

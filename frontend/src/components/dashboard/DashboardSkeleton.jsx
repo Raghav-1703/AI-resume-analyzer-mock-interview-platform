@@ -2,12 +2,37 @@ export default function DashboardSkeleton() {
   return (
     <main
       aria-label="Loading dashboard"
-      className="mx-auto max-w-6xl animate-pulse space-y-8 px-4 py-10 sm:px-6"
+      className="mx-auto max-w-6xl animate-pulse space-y-8 px-4 py-8 sm:px-6"
     >
       {/* Header skeleton */}
       <div className="space-y-2.5">
         <div className="h-8 w-64 rounded-lg bg-slate-200 dark:bg-slate-700" />
         <div className="h-4 w-48 rounded-lg bg-slate-200 dark:bg-slate-700" />
+      </div>
+
+      {/* Profile summary skeleton (top, wide) */}
+      <div className="card p-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="h-14 w-14 shrink-0 rounded-full bg-slate-200 dark:bg-slate-700" />
+            <div className="space-y-2">
+              <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="flex flex-wrap gap-3">
+                <div className="h-4 w-44 rounded bg-slate-200 dark:bg-slate-700" />
+                <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-700" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 lg:max-w-md lg:pl-6">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="h-6 w-20 rounded-full bg-slate-200 dark:bg-slate-700"
+              />
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Stat cards skeleton */}
@@ -48,26 +73,6 @@ export default function DashboardSkeleton() {
             <div className="h-40 rounded-xl bg-slate-200/70 dark:bg-slate-700/60" />
           </div>
         ))}
-      </div>
-
-      {/* Profile summary skeleton */}
-      <div className="card space-y-4 p-6">
-        <div className="h-5 w-36 rounded bg-slate-200 dark:bg-slate-700" />
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-3">
-            <div className="h-4 w-48 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[1, 2, 3, 4].map((item) => (
-              <div
-                key={item}
-                className="h-6 w-20 rounded-full bg-slate-200 dark:bg-slate-700"
-              />
-            ))}
-          </div>
-        </div>
       </div>
     </main>
   );
