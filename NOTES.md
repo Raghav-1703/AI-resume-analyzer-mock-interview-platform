@@ -640,6 +640,12 @@ Keep *structural* contracts strict—field names, types, score ranges (`0–10` 
 **43. Why is truncating an oversized AI array (`.slice(0, 5)`) better than failing validation with `.max(5)`?**
 If the model returns 6 helpful suggestions instead of 5, rejecting the whole response wastes a slow API call and hurts the user experience. Truncating cleanly keeps the UI tidy without throwing away valid output.
 
+**44. Why shouldn't you ask an LLM to calculate an overall score from individual question scores?**
+LLMs predict probable tokens rather than performing exact arithmetic, so they can output inconsistent numbers (like `5/100` when every question scored `0/10`). Always compute derived totals, averages, and percentages deterministically in backend code.
+
+**45. What is a good division of labor between an LLM and your application code when grading?**
+Let the LLM handle qualitative judgment (per-question scores against a rubric, written feedback, summaries, hints). Let backend code handle math, totals, state transitions, and authorization checks so those invariants are always exact and trustworthy.
+
 ---
 
 ## Bugs I Faced / Config Notes
@@ -669,3 +675,23 @@ The fix:
 - Relax **counts**: allow `strengths` down to `0` (`min 1` for `improvements`, `weaknesses`, and `suggestions`), and `.transform((items) => items.slice(0, max))` instead of failing when the model returns an extra item.
 - Show a friendly empty-state message in `InterviewReport.jsx` and `ResumeReview.jsx` when `strengths` is empty.
 - Because `submitInterview` commits the raw answers *before* calling Gemini, a validation failure still keeps the interview `in_progress` with answers saved so the user can retry without retyping.
+
+### Derived numbers should be computed in code, not by the LLM
+When all interview questions were left blank/weak and scored `0/10`, Gemini still returned `overall_score: 5` out of `100`—clearly contradicting its own per-question scores.
+
+We removed `overall_score` from the model's response schema and prompt entirely, and now compute it in `interviewController.js`:
+
+```js
+const totalScore = questions.reduce(
+  (sum, q) => sum + evalMap.get(q.id).score,
+  0
+);
+const overallScore =
+  questions.length > 0
+    ? Math.round((totalScore / (questions.length * 10)) * 100)
+    : 0;
+```
+
+- **Consistency:** five `0/10` answers always equal `0/100`, and five `8/10` answers always equal `80/100`.
+- **Determinism:** the same per-question scores always yield the exact same total.
+- **No hallucinated math:** LLMs are great at qualitative feedback, not arithmetic.
