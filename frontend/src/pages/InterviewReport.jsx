@@ -257,17 +257,23 @@ export default function InterviewReport() {
               Strengths
             </h3>
           </div>
-          <ul className="space-y-3">
-            {strengths.map((item, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-body dark:text-slate-300"
-              >
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-feature-green" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+          {strengths.length > 0 ? (
+            <ul className="space-y-3">
+              {strengths.map((item, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-body dark:text-slate-300"
+                >
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-feature-green" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm italic text-ink-muted dark:text-slate-400">
+              No clear strengths yet. Detailed answers will help here.
+            </p>
+          )}
         </div>
 
         <div className="card p-6">

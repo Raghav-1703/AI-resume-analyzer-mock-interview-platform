@@ -634,6 +634,12 @@ Batching uses 1 API call instead of N, dramatically reducing latency, token over
 **41. Why should `GET /api/interviews/:id` omit `ideal_answer_hint` on the backend while `status === 'in_progress'`, rather than just hiding it in React?**
 Anything sent in the API JSON response is visible in the browser's Network tab. Enforcing visibility on the backend guarantees hints and scores cannot be read prematurely.
 
+**42. When validating LLM JSON output with Zod, what should stay strict and what should be flexible?**
+Keep *structural* contracts strict—field names, types, score ranges (`0–10` / `0–100`), and matching `question_id`s—because the UI and DB depend on them. Keep *editorial counts* like `strengths` flexible (allow 0–5 and `.slice(0, 5)` extra items) so honest short or long responses don't trigger unnecessary failures.
+
+**43. Why is truncating an oversized AI array (`.slice(0, 5)`) better than failing validation with `.max(5)`?**
+If the model returns 6 helpful suggestions instead of 5, rejecting the whole response wastes a slow API call and hurts the user experience. Truncating cleanly keeps the UI tidy without throwing away valid output.
+
 ---
 
 ## Bugs I Faced / Config Notes
@@ -651,3 +657,15 @@ Vite only reads `.env` files when the dev server **starts up** (or during `npm r
 
 ### Gemini model names get deprecated
 Google periodically deprecates or renames Gemini model IDs, which makes API calls start failing with `404` errors if a model name is hardcoded in code. Keeping `GEMINI_MODEL` in `.env` (defaulting to `gemini-3.5-flash-lite` in `config.js`) lets us switch to a newer model with a single env var change—no code edit or redeploy commit needed.
+
+### Over-strict validation of LLM output
+Submitting a mock interview with weak or blank answers failed with:
+`AI returned an unexpected format (strengths: Too small: expected array to have >=3 items)`.
+
+Gemini was actually being *honest*—there weren't 3 real strengths to list! Our Zod schema originally demanded `.min(3).max(5)`, which forced a trade-off between **strict schemas** and **model honesty**: demanding 3 strengths pressures the model to invent fake praise on bad answers (or causes our API to crash with `502`).
+
+The fix:
+- Validate **structure** strictly (required keys, types, `score` bounds, exact `question_id` match).
+- Relax **counts**: allow `strengths` down to `0` (`min 1` for `improvements`, `weaknesses`, and `suggestions`), and `.transform((items) => items.slice(0, max))` instead of failing when the model returns an extra item.
+- Show a friendly empty-state message in `InterviewReport.jsx` and `ResumeReview.jsx` when `strengths` is empty.
+- Because `submitInterview` commits the raw answers *before* calling Gemini, a validation failure still keeps the interview `in_progress` with answers saved so the user can retry without retyping.
