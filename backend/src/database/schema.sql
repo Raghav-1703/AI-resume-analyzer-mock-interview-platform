@@ -16,3 +16,16 @@ CREATE TABLE IF NOT EXISTS resumes (
   page_count INTEGER,
   created_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS resume_reviews (
+  id SERIAL PRIMARY KEY,
+  resume_id INTEGER NOT NULL REFERENCES resumes(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  score INTEGER NOT NULL,
+  summary TEXT NOT NULL,
+  strengths JSONB NOT NULL,
+  weaknesses JSONB NOT NULL,
+  suggestions JSONB NOT NULL,
+  ats_feedback TEXT NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
