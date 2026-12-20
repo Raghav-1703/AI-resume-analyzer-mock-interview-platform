@@ -8,6 +8,7 @@ import {
   FileText,
   Mail,
   MessageSquareCode,
+  Sparkles,
   TrendingUp,
   Upload,
 } from 'lucide-react';
@@ -19,9 +20,8 @@ import EmptyState from '../components/dashboard/EmptyState.jsx';
 import SkillChips from '../components/dashboard/SkillChips.jsx';
 import DashboardSkeleton from '../components/dashboard/DashboardSkeleton.jsx';
 
-// Static placeholders for features not built yet (scores & interviews)
+// Static placeholders for features not built yet (interviews)
 const DASHBOARD_PLACEHOLDERS = {
-  latestResumeScore: '--',
   interviewsTaken: 0,
   averageInterviewScore: '--',
   recentInterviews: [],
@@ -41,6 +41,16 @@ function formatDate(dateString) {
     month: 'short',
     day: 'numeric',
   });
+}
+
+function getScoreBadgeClass(score) {
+  if (score < 50) {
+    return 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300';
+  }
+  if (score < 75) {
+    return 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
+  }
+  return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300';
 }
 
 export default function Dashboard() {
@@ -85,6 +95,10 @@ export default function Dashboard() {
   const targetRole = user.target_role?.trim() || 'Role not set yet';
   const initials = getInitials(user.full_name);
   const latestResume = resumes[0] || null;
+  const latestScore =
+    latestResume?.has_review && latestResume.review_score != null
+      ? latestResume.review_score
+      : '--';
 
   const stats = [
     {
@@ -95,7 +109,7 @@ export default function Dashboard() {
     },
     {
       label: 'Latest Resume Score',
-      value: DASHBOARD_PLACEHOLDERS.latestResumeScore,
+      value: loadingResumes ? '...' : latestScore,
       icon: TrendingUp,
       iconBg: 'bg-feature-green',
     },
@@ -139,7 +153,11 @@ export default function Dashboard() {
       buttonLabel: 'View Review',
       icon: FileCheck2,
       iconBg: 'bg-feature-green',
-      disabled: true,
+      disabled: false,
+      onClick: () =>
+        navigate(
+          latestResume ? `/resumes/${latestResume.id}/review` : '/resumes'
+        ),
     },
   ];
 
@@ -223,31 +241,74 @@ export default function Dashboard() {
           {loadingResumes ? (
             <div className="mt-4 h-36 animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-700/60" />
           ) : latestResume ? (
-            <div className="mt-4 rounded-xl border border-slate-200/60 bg-slate-50/60 p-5 dark:border-slate-700/60 dark:bg-slate-900/40">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-badge-bg text-badge-text dark:bg-primary-blue/20 dark:text-primary-cyan">
-                  <FileText className="h-5 w-5" />
+            latestResume.has_review ? (
+              <div className="mt-4 rounded-xl border border-slate-200/60 bg-slate-50/60 p-5 dark:border-slate-700/60 dark:bg-slate-900/40">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink-heading dark:text-slate-100">
+                      {latestResume.file_name}
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-muted dark:text-slate-400">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Reviewed {formatDate(latestResume.review_created_at)}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${getScoreBadgeClass(
+                      latestResume.review_score
+                    )}`}
+                  >
+                    {latestResume.review_score}/100
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink-heading dark:text-slate-100">
-                    {latestResume.file_name}
-                  </p>
-                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-muted dark:text-slate-400">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Uploaded {formatDate(latestResume.created_at)}
-                  </p>
+
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-body dark:text-slate-300">
+                  {latestResume.review_summary}
+                </p>
+
+                <Link
+                  to={`/resumes/${latestResume.id}/review`}
+                  className="mt-4 inline-flex items-center justify-center rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+                >
+                  View Full Review
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-slate-200/60 bg-slate-50/60 p-5 dark:border-slate-700/60 dark:bg-slate-900/40">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-badge-bg text-badge-text dark:bg-primary-blue/20 dark:text-primary-cyan">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink-heading dark:text-slate-100">
+                      {latestResume.file_name}
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-muted dark:text-slate-400">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Uploaded {formatDate(latestResume.created_at)}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-ink-muted dark:text-slate-400">
+                  Ready for AI analysis against your target role.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <Link
+                    to={`/resumes/${latestResume.id}/review`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Analyze with AI
+                  </Link>
+                  <Link
+                    to="/resumes"
+                    className="inline-flex items-center justify-center rounded-xl border border-slate-200/60 bg-white px-4 py-2 text-sm font-medium text-ink-heading transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Manage Resumes
+                  </Link>
                 </div>
               </div>
-              <p className="mt-3 text-xs text-ink-muted dark:text-slate-400">
-                AI resume analysis is coming in the next update.
-              </p>
-              <Link
-                to="/resumes"
-                className="mt-4 inline-flex items-center justify-center rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
-              >
-                Manage Resumes
-              </Link>
-            </div>
+            )
           ) : (
             <EmptyState
               icon={FileText}
