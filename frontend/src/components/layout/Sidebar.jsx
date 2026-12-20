@@ -1,6 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Briefcase,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -25,12 +24,6 @@ const navItems = [
     to: '/roadmap',
     label: 'Skill Roadmap',
     icon: Map,
-  },
-  {
-    to: '/jobs',
-    label: 'Job Matches',
-    icon: Briefcase,
-    disabled: true,
   },
   { to: '/profile', label: 'Profile', icon: User },
 ];
@@ -116,57 +109,28 @@ export default function Sidebar({
 
         {/* Nav links */}
         <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
-          {navItems.map(({ to, label, icon: Icon, disabled }) => {
-            if (disabled) {
-              return (
-                <div
-                  key={to}
-                  aria-disabled="true"
-                  title={collapsed ? `${label} (Soon)` : undefined}
-                  className={`flex cursor-not-allowed items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted/70 dark:text-slate-500 ${
-                    collapsed ? 'lg:justify-center lg:px-0' : ''
-                  }`}
-                >
-                  <span className="flex items-center gap-3 truncate">
-                    <Icon className="h-5 w-5 shrink-0" />
-                    <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>
-                      {label}
-                    </span>
-                  </span>
-                  <span
-                    className={`rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted dark:bg-slate-800 dark:text-slate-400 ${
-                      collapsed ? 'lg:hidden' : ''
-                    }`}
-                  >
-                    Soon
-                  </span>
-                </div>
-              );
-            }
-
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={onCloseMobile}
-                title={collapsed ? label : undefined}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                    collapsed ? 'lg:justify-center lg:px-0' : ''
-                  } ${
-                    isActive
-                      ? 'bg-primary-gradient text-white shadow-soft'
-                      : 'text-ink-body hover:bg-slate-100 hover:text-ink-heading dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>
-                  {label}
-                </span>
-              </NavLink>
-            );
-          })}
+          {navItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onCloseMobile}
+              title={collapsed ? label : undefined}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  collapsed ? 'lg:justify-center lg:px-0' : ''
+                } ${
+                  isActive
+                    ? 'bg-primary-gradient text-white shadow-soft'
+                    : 'text-ink-body hover:bg-slate-100 hover:text-ink-heading dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                }`
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>
+                {label}
+              </span>
+            </NavLink>
+          ))}
         </nav>
 
         {/* Bottom logout button */}

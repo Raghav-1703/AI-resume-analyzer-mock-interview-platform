@@ -4,7 +4,6 @@ export default function QuickActionCard({
   title,
   description,
   buttonLabel,
-  disabled = false,
   onClick,
 }) {
   return (
@@ -26,17 +25,11 @@ export default function QuickActionCard({
       <div className="mt-5 flex items-center gap-3">
         <button
           type="button"
-          disabled={disabled}
           onClick={onClick}
-          className="rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
         >
           {buttonLabel}
         </button>
-        {disabled && (
-          <span className="rounded-full bg-badge-bg px-2.5 py-0.5 text-xs font-medium text-badge-text dark:bg-primary-blue/20 dark:text-primary-cyan">
-            Coming soon
-          </span>
-        )}
       </div>
     </div>
   );

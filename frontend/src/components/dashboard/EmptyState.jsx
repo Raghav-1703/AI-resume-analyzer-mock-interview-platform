@@ -3,7 +3,6 @@ export default function EmptyState({
   title,
   description,
   buttonLabel,
-  disabled = false,
   onClick,
 }) {
   return (
@@ -20,9 +19,8 @@ export default function EmptyState({
       {buttonLabel && (
         <button
           type="button"
-          disabled={disabled}
           onClick={onClick}
-          className="mt-4 rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
         >
           {buttonLabel}
         </button>

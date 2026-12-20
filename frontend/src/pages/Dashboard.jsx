@@ -153,7 +153,6 @@ export default function Dashboard() {
       buttonLabel: 'Upload',
       icon: Upload,
       iconBg: 'bg-feature-blue',
-      disabled: false,
       onClick: () => navigate('/resumes'),
     },
     {
@@ -163,7 +162,6 @@ export default function Dashboard() {
       buttonLabel: 'Start Session',
       icon: MessageSquareCode,
       iconBg: 'bg-feature-cyan',
-      disabled: false,
       onClick: () => navigate('/interviews'),
     },
     {
@@ -172,7 +170,6 @@ export default function Dashboard() {
       buttonLabel: 'View Review',
       icon: FileCheck2,
       iconBg: 'bg-feature-green',
-      disabled: false,
       onClick: () =>
         navigate(
           latestResume ? `/resumes/${latestResume.id}/review` : '/resumes'
@@ -185,7 +182,6 @@ export default function Dashboard() {
       buttonLabel: latestRoadmap ? 'Open Roadmap' : 'Build Roadmap',
       icon: MapIcon,
       iconBg: 'bg-primary-gradient',
-      disabled: false,
       onClick: () => navigate('/roadmap'),
     },
   ];

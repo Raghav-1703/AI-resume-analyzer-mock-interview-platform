@@ -1,12 +1,22 @@
 # Smart Career Assistant
 
-AI resume analyzer and mock interview platform.
+AI resume analyzer, mock interview, and skill gap roadmap platform.
+
+## Features
+
+- Authentication (register, login, JWT session restore, protected routes)
+- Resume upload, PDF text extraction, and history management
+- AI resume review with score gauge, strengths, weaknesses, suggestions, and ATS feedback
+- AI mock interviews with tailored questions, batched evaluation, and detailed report
+- Skill gap roadmap with evidence-backed readiness score, phased timeline, and checklist progress
+- Dashboard with live stats, quick actions, and recent activity
+- Profile management (account details, password change, account deletion) and dark mode
 
 ## Tech Stack
 
 - **Frontend:** React (Vite), React Router, Tailwind CSS, Axios, React Hook Form
-- **Backend:** Node.js, Express.js, JWT, bcrypt, Multer, pdf-parse
-- **Database:** PostgreSQL (Neon, with `pgvector` planned)
+- **Backend:** Node.js, Express.js, JWT, bcryptjs, Zod, Multer, pdf-parse, Helmet, express-rate-limit
+- **Database:** PostgreSQL (Neon)
 - **AI:** Google Gemini API
 - **Deployment:** Vercel (frontend), Render (backend)
 

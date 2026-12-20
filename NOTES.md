@@ -315,7 +315,7 @@ const skillList = (skills || '')
 ### What empty states are and why they matter in UX
 An empty state is what a user sees when a section has no data yet—like a brand-new user who hasn't uploaded a resume or taken a mock interview.
 
-Instead of showing a broken-looking blank box, our `EmptyState` card clearly explains *why* it's empty and *what action* fills it (with a disabled `"Coming soon"` button for features not built yet). That makes the app feel intentional and guides new users on what to do next.
+Instead of showing a broken-looking blank box, our `EmptyState` card clearly explains *why* it's empty and *what action* fills it. That makes the app feel intentional and guides new users on what to do next.
 
 ---
 
