@@ -34,6 +34,10 @@ AI resume analyzer and mock interview platform.
 | `POST` | `/api/auth/register` | Public | Register a new user and return JWT + user |
 | `POST` | `/api/auth/login` | Public | Authenticate user and return JWT + user |
 | `GET` | `/api/auth/me` | Bearer JWT | Return the currently authenticated user |
+| `PUT` | `/api/auth/profile` | Bearer JWT | Update `full_name`, `target_role`, and `skills` |
+| `PUT` | `/api/auth/password` | Bearer JWT | Change password after verifying current password |
+| `DELETE` | `/api/auth/account` | Bearer JWT | Confirm password and permanently delete account |
+| `GET` | `/api/auth/stats` | Bearer JWT | Return user counts (resumes, completed interviews, roadmaps) and member-since date |
 | `POST` | `/api/resumes` | Bearer JWT | Upload a PDF resume (`resume` field, max 5 MB), extract text, and save |
 | `GET` | `/api/resumes` | Bearer JWT | List current user's resumes with a 200-char preview |
 | `GET` | `/api/resumes/:id` | Bearer JWT | Return full extracted text for one resume owned by the user |
@@ -61,4 +65,5 @@ AI resume analyzer and mock interview platform.
 | `BCRYPT_SALT_ROUNDS` | `12` | Salt rounds used when hashing passwords with `bcryptjs` |
 | `GEMINI_API_KEY` | *(required)* | Google Gemini API key |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Google Gemini model name |
+| `FRONTEND_URL` | `http://localhost:5173` | Allowed CORS origin(s), comma-separated |
 

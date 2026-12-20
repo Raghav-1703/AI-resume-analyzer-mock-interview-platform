@@ -550,6 +550,37 @@ A roadmap contains nested arrays and objects (`skills`, `roadmap` phases contain
 
 ---
 
+## Task 9: Profile, Security and Polish
+
+### Why `helmet`
+`helmet()` automatically sets a bundle of HTTP security response headers (like `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Strict-Transport-Security`, and removing `X-Powered-By: Express`). It takes one line of middleware and protects against common clickjacking, MIME-sniffing, and information-leak issues.
+
+### What rate limiting protects against
+Using `express-rate-limit`, we added two targeted limiters in `backend/src/middleware/rateLimiters.js`:
+- **Auth routes (`/api/auth/login`, `/api/auth/register`):** 10 requests per 15 minutes per IP — slows down brute-force password guessing and spam signups.
+- **AI routes (`POST /review`, `/interviews`, `/submit`, `/roadmaps`):** 20 requests per hour per user (keyed by `req.user.id`, falling back to `ipKeyGenerator(req.ip)`) — protects our Gemini API quota and wallet from abuse or accidental loops.
+
+We also capped `express.json({ limit: '1mb' })` so huge malformed JSON payloads can't exhaust server memory.
+
+### Why CORS is restricted by origin
+During early dev, `app.use(cors())` allowed *every* website on the internet to call our API from a browser. Now we read `FRONTEND_URL` (comma-separated, defaulting to `http://localhost:5173`) and reject disallowed browser origins with `403`, keeping `credentials: false` because we use Bearer JWT headers instead of cookies.
+
+### `trust proxy` and why it matters on Render
+When deployed on Render, incoming traffic hits Render's reverse proxy before reaching our Express app. Without `app.set('trust proxy', 1)`, Express sees the *proxy's* internal IP for every user—so one user hitting a rate limit would lock out everyone! Setting `trust proxy` to `1` tells Express to trust the first proxy hop's `X-Forwarded-For` header for the real client IP.
+
+### Why we verify the current password before changing it
+If someone briefly walks away from an unlocked laptop with a valid JWT session, requiring `current_password` before changing the password (or deleting the account) stops an attacker from silently locking out the real owner or wiping their data.
+
+### How the 401 interceptor handles expired sessions
+In `frontend/src/services/api.js`, an Axios response interceptor watches for `401` responses:
+- It skips credential calls (`/auth/login`, `/auth/register`, `/auth/password`, `/auth/account`) so a wrong-password typo shows an inline error instead of kicking the user out.
+- For any other protected request returning `401`, it clears `localStorage` and dispatches a custom `auth:expired` event. `AuthContext` catches it, clears state, shows the toast `"Session expired, please log in again"`, and navigates smoothly to `/login`.
+
+### Context-based toasts (no external library)
+`ToastContext.jsx` stores an array of `{ id, message, variant }` items in React state and renders them in a fixed bottom-right stack. Any page can call `showToast('Saved!')` or `showToast('Oops', 'error')`, and each toast auto-dismisses after 4 seconds (or immediately when clicking `X`).
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -701,6 +732,21 @@ LLMs often invent plausible-looking URLs that 404 or point to irrelevant pages. 
 
 **50. Why is `GET /api/roadmaps/latest` registered before `GET /api/roadmaps/:id` in Express?**
 Express matches routes top to bottom. If `/:id` came first, a request to `/api/roadmaps/latest` would match `:id = "latest"` and fail ID validation with `400 Invalid roadmap ID` instead of reaching `getLatestRoadmap`.
+
+**51. Why do you need `app.set('trust proxy', 1)` when using `express-rate-limit` on Render?**
+Behind Render's reverse proxy, every request appears to come from the proxy's IP unless `trust proxy` is enabled. Setting it to `1` lets Express read the real client IP from `X-Forwarded-For` so one user can't rate-limit everyone else.
+
+**52. Why skip `/auth/login` and `/auth/password` in the Axios 401 response interceptor?**
+Those endpoints legitimately return `401` when a user mistypes their password. Skipping them prevents kicking the user out of the app or showing a confusing "session expired" message on a normal typo.
+
+**53. Why key the AI rate limiter by `req.user.id` instead of only by IP address?**
+On shared networks (like college Wi-Fi or offices), hundreds of users share one public IP. Keying by `req.user.id` after `authMiddleware` ensures one heavy user doesn't block everyone else on the same network.
+
+**54. What does `helmet()` protect against?**
+It sets secure HTTP response headers automatically (disabling `X-Powered-By`, preventing MIME-sniffing with `nosniff`, and blocking clickjacking frames). It's cheap defense-in-depth against common browser-side attacks.
+
+**55. Why use `credentials: false` in CORS when authenticating with Bearer JWTs?**
+`credentials: true` is only needed when browsers automatically attach cookies or HTTP Basic auth headers. Because we explicitly pass `Authorization: Bearer <token>` from `localStorage`, keeping `credentials: false` simplifies CORS and reduces CSRF surface.
 
 ---
 

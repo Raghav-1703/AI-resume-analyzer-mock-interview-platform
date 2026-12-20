@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import usePageTitle from '../hooks/usePageTitle.js';
 import { getResumes } from '../services/resumeService.js';
 import {
   createInterview,
@@ -58,7 +60,9 @@ function getScoreBadgeClass(score) {
 }
 
 export default function Interviews() {
+  usePageTitle('Mock Interviews');
   const { user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [resumes, setResumes] = useState([]);
@@ -162,12 +166,14 @@ export default function Interviews() {
       setInterviews((prev) =>
         prev.filter((item) => item.id !== interviewToDelete.id)
       );
+      showToast('Interview deleted');
       setInterviewToDelete(null);
     } catch (err) {
-      setError(
+      const msg =
         err.response?.data?.error ||
-          'Failed to delete interview. Please try again.'
-      );
+        'Failed to delete interview. Please try again.';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setDeleting(false);
     }

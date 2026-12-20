@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import usePageTitle from '../hooks/usePageTitle.js';
 import {
   deleteResume,
   getResume,
@@ -32,6 +34,8 @@ function formatDate(dateString) {
 }
 
 export default function Resumes() {
+  usePageTitle('Resumes');
+  const { showToast } = useToast();
   const fileInputRef = useRef(null);
 
   const [resumes, setResumes] = useState([]);
@@ -175,11 +179,13 @@ export default function Resumes() {
         setSelectedResume(null);
       }
       setSuccess(`"${resumeToDelete.file_name}" deleted.`);
+      showToast(`"${resumeToDelete.file_name}" deleted`);
       setResumeToDelete(null);
     } catch (err) {
-      setError(
-        err.response?.data?.error || 'Failed to delete resume. Please try again.'
-      );
+      const msg =
+        err.response?.data?.error || 'Failed to delete resume. Please try again.';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setDeleting(false);
     }

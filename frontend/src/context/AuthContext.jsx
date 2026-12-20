@@ -1,12 +1,19 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as authService from '../services/authService.js';
+import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
   const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
+  const [loading, setLoading] = useState(() =>
+    Boolean(localStorage.getItem('token'))
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -44,6 +51,19 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleExpired = () => {
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+      showToast('Session expired, please log in again', 'error');
+      navigate('/login', { replace: true });
+    };
+
+    window.addEventListener('auth:expired', handleExpired);
+    return () => window.removeEventListener('auth:expired', handleExpired);
+  }, [navigate, showToast]);
+
   const persistSession = (newToken, newUser) => {
     localStorage.setItem('token', newToken);
     setToken(newToken);
@@ -69,7 +89,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, setUser, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

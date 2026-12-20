@@ -15,6 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import usePageTitle from '../hooks/usePageTitle.js';
 import { getResumes } from '../services/resumeService.js';
 import { getInterviews } from '../services/interviewService.js';
 import { getLatestRoadmap } from '../services/roadmapService.js';
@@ -51,6 +52,7 @@ function getScoreBadgeClass(score) {
 }
 
 export default function Dashboard() {
+  usePageTitle('Dashboard');
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 

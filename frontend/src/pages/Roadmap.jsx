@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import usePageTitle from '../hooks/usePageTitle.js';
 import { getResumes } from '../services/resumeService.js';
 import {
   generateRoadmap,
@@ -155,7 +157,9 @@ const SKILL_GROUPS = [
 ];
 
 export default function Roadmap() {
+  usePageTitle('Skill Roadmap');
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [resumes, setResumes] = useState([]);
   const [roadmap, setRoadmap] = useState(null);
@@ -258,11 +262,19 @@ export default function Roadmap() {
         }
       }
       setCompletedTasks(nextProgress);
-    } catch (err) {
-      setError(
-        err.response?.data?.error ||
-          'Failed to build your roadmap. Please try again.'
+      showToast(
+        data.cached
+          ? 'Loaded your saved roadmap'
+          : regenerate
+            ? 'Roadmap regenerated'
+            : 'Skill roadmap generated'
       );
+    } catch (err) {
+      const msg =
+        err.response?.data?.error ||
+        'Failed to build your roadmap. Please try again.';
+      setError(msg);
+      showToast(msg, 'error');
     } finally {
       setGenerating(false);
     }

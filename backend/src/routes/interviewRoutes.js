@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authMiddleware from '../middleware/authMiddleware.js';
+import { aiLimiter } from '../middleware/rateLimiters.js';
 import {
   createInterview,
   deleteInterview,
@@ -12,10 +13,10 @@ const router = Router();
 
 router.use(authMiddleware);
 
-router.post('/', createInterview);
+router.post('/', aiLimiter, createInterview);
 router.get('/', listInterviews);
 router.get('/:id', getInterviewById);
-router.post('/:id/submit', submitInterview);
+router.post('/:id/submit', aiLimiter, submitInterview);
 router.delete('/:id', deleteInterview);
 
 export default router;

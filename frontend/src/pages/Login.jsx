@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import usePageTitle from '../hooks/usePageTitle.js';
 
 const inputBase =
   'mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-ink-heading placeholder:text-ink-muted/70 transition-colors focus:outline-none focus:ring-2 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500';
@@ -14,6 +15,7 @@ const inputState = (hasError) =>
     : 'border-slate-200 focus:border-badge-text focus:ring-badge-text/20 dark:border-slate-700 dark:focus:border-primary-cyan dark:focus:ring-primary-cyan/20';
 
 export default function Login() {
+  usePageTitle('Login');
   const { login } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);

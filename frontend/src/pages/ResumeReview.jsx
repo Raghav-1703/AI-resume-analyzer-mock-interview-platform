@@ -12,6 +12,7 @@ import {
   TrendingDown,
 } from 'lucide-react';
 import { generateReview, getReview } from '../services/reviewService.js';
+import usePageTitle from '../hooks/usePageTitle.js';
 
 function getScoreMeta(score) {
   if (score < 50) {
@@ -103,6 +104,7 @@ function formatDate(dateString) {
 }
 
 export default function ResumeReview() {
+  usePageTitle('Resume Review');
   const { id } = useParams();
   const startedForIdRef = useRef(null);
 

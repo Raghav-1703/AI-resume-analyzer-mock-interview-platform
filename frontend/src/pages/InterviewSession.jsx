@@ -13,6 +13,7 @@ import {
   getInterview,
   submitInterview,
 } from '../services/interviewService.js';
+import usePageTitle from '../hooks/usePageTitle.js';
 
 function getCategoryBadgeClass(category) {
   if (category === 'behavioral') {
@@ -25,6 +26,7 @@ function getCategoryBadgeClass(category) {
 }
 
 export default function InterviewSession() {
+  usePageTitle('Interview Session');
   const { id } = useParams();
   const navigate = useNavigate();
 

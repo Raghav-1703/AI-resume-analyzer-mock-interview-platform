@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { getInterview } from '../services/interviewService.js';
+import usePageTitle from '../hooks/usePageTitle.js';
 
 function getScoreMeta(score) {
   if (score < 50) {
@@ -121,6 +122,7 @@ function formatDate(dateString) {
 }
 
 export default function InterviewReport() {
+  usePageTitle('Interview Report');
   const { id } = useParams();
   const navigate = useNavigate();
 

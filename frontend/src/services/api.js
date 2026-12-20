@@ -18,4 +18,27 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = String(error.config?.url || '');
+    const isAuthCredentialCall =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/password') ||
+      url.includes('/auth/account');
+
+    if (status === 401 && !isAuthCredentialCall) {
+      const hadToken = Boolean(localStorage.getItem('token'));
+      localStorage.removeItem('token');
+      if (hadToken) {
+        window.dispatchEvent(new CustomEvent('auth:expired'));
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default api;

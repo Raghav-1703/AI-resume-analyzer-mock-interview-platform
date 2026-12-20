@@ -16,6 +16,7 @@ import InterviewReport from './pages/InterviewReport.jsx';
 import Roadmap from './pages/Roadmap.jsx';
 import Profile from './pages/Profile.jsx';
 import About from './pages/About.jsx';
+import NotFound from './pages/NotFound.jsx';
 
 function PublicLayout() {
   return (
@@ -70,6 +71,7 @@ export default function App() {
             </GuestRoute>
           }
         />
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       {/* Private pages with collapsible Sidebar layout (no top Navbar) */}

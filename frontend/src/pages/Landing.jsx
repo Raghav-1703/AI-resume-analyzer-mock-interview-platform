@@ -5,6 +5,7 @@ import {
   MessageSquareCode,
   TrendingUp,
 } from 'lucide-react';
+import usePageTitle from '../hooks/usePageTitle.js';
 
 const features = [
   {
@@ -31,6 +32,7 @@ const features = [
 ];
 
 export default function Landing() {
+  usePageTitle('');
   return (
     <div className="relative overflow-x-clip">
       {/* Subtle background gradient blob */}
