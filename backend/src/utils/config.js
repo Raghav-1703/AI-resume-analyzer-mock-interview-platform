@@ -6,6 +6,10 @@ if (!process.env.JWT_SECRET) {
   throw new Error('Missing required environment variable: JWT_SECRET');
 }
 
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error('Missing required environment variable: GEMINI_API_KEY');
+}
+
 const rawSaltRounds = process.env.BCRYPT_SALT_ROUNDS;
 const bcryptSaltRounds = rawSaltRounds ? Number.parseInt(rawSaltRounds, 10) : 12;
 
@@ -17,6 +21,8 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   bcryptSaltRounds,
+  geminiApiKey: process.env.GEMINI_API_KEY,
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
 };
 
 export default config;
