@@ -45,6 +45,10 @@ AI resume analyzer and mock interview platform.
 | `GET` | `/api/interviews/:id` | Bearer JWT | Get interview (hides scores/hints while `in_progress`) |
 | `POST` | `/api/interviews/:id/submit` | Bearer JWT | Save all answers, evaluate in one batched AI call, return report |
 | `DELETE` | `/api/interviews/:id` | Bearer JWT | Delete an interview owned by the user |
+| `POST` | `/api/roadmaps` | Bearer JWT | Generate (or return cached) skill gap roadmap with code-computed readiness score |
+| `GET` | `/api/roadmaps/latest` | Bearer JWT | Return the user's latest saved skill roadmap |
+| `GET` | `/api/roadmaps/:id` | Bearer JWT | Return a skill roadmap owned by the user |
+| `DELETE` | `/api/roadmaps/:id` | Bearer JWT | Delete a skill roadmap owned by the user |
 
 ## Environment Variables (`backend/.env`)
 

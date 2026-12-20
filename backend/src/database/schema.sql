@@ -56,3 +56,16 @@ CREATE TABLE IF NOT EXISTS interview_questions (
   feedback TEXT,
   ideal_answer_hint TEXT
 );
+
+CREATE TABLE IF NOT EXISTS skill_roadmaps (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  resume_id INTEGER NOT NULL REFERENCES resumes(id) ON DELETE CASCADE,
+  target_role TEXT NOT NULL,
+  readiness_score INTEGER NOT NULL,
+  summary TEXT NOT NULL,
+  skills JSONB NOT NULL,
+  roadmap JSONB NOT NULL,
+  project_ideas JSONB NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);

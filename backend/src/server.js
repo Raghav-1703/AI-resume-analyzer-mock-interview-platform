@@ -6,6 +6,7 @@ import authRoutes from './routes/authRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import interviewRoutes from './routes/interviewRoutes.js';
+import roadmapRoutes from './routes/roadmapRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -24,6 +25,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use('/api/resumes', reviewRoutes);
 app.use('/api/interviews', interviewRoutes);
+app.use('/api/roadmaps', roadmapRoutes);
 
 app.use(errorHandler);
 

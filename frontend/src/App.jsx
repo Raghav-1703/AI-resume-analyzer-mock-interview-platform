@@ -13,6 +13,7 @@ import ResumeReview from './pages/ResumeReview.jsx';
 import Interviews from './pages/Interviews.jsx';
 import InterviewSession from './pages/InterviewSession.jsx';
 import InterviewReport from './pages/InterviewReport.jsx';
+import Roadmap from './pages/Roadmap.jsx';
 import Profile from './pages/Profile.jsx';
 import About from './pages/About.jsx';
 
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="/interviews" element={<Interviews />} />
         <Route path="/interviews/:id" element={<InterviewSession />} />
         <Route path="/interviews/:id/report" element={<InterviewReport />} />
+        <Route path="/roadmap" element={<Roadmap />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
     </Routes>

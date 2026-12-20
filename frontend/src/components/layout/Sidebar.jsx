@@ -6,6 +6,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Map,
   MessageSquareCode,
   User,
   X,
@@ -19,6 +20,11 @@ const navItems = [
     to: '/interviews',
     label: 'Interviews',
     icon: MessageSquareCode,
+  },
+  {
+    to: '/roadmap',
+    label: 'Skill Roadmap',
+    icon: Map,
   },
   {
     to: '/jobs',

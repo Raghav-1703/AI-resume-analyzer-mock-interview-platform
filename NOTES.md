@@ -509,6 +509,47 @@ WHERE user_id = $1 AND status = 'completed';
 
 ---
 
+## Task 8: Skill Gap Roadmap
+
+### How the feature works end to end
+The Skill Gap Roadmap is our project's original core feature connecting resume parsing directly to an actionable study plan:
+
+1. The user picks one of their uploaded resumes and a target role on `/roadmap`.
+2. `POST /api/roadmaps` verifies resume ownership, checks PostgreSQL for an existing cached roadmap matching `(user_id, resume_id, LOWER(target_role))`, and returns it unless `regenerate: true`.
+3. Otherwise it calls Gemini with the truncated resume text and target role, receiving structured JSON: `summary`, `skills`, `roadmap` phases, and `project_ideas`.
+4. Backend code validates structure with Zod (truncating oversized lists instead of rejecting), **downgrades any `"have"` skill without `evidence` to `"partial"`**, and computes `readiness_score` deterministically.
+5. The result is saved in `skill_roadmaps` (`JSONB` columns) and rendered as a readiness gauge, grouped skill chips, a phase timeline with progress checklists, and portfolio project ideas.
+
+### Why the prompt forbids URLs
+LLMs frequently hallucinate broken, outdated, or completely fake URLs when asked for course links. Instead of risking dead links that hurt user trust, our system instruction strictly forbids URLs and asks for generic resource types (like *"official documentation"* or *"a beginner course on X"*).
+
+### Why `"have"` needs evidence and how code enforces it
+An LLM can sometimes be overly generous and label a skill `"have"` just because it sounds related to the role. Requiring a short proof quote from the resume makes claims verifiable—and we enforce it in code in `roadmapController.js`:
+
+```js
+if (skill.status === 'have' && !evidence) {
+  return { ...skill, status: 'partial', evidence: '' };
+}
+```
+
+So an unsubstantiated `"have"` can never inflate the user's score.
+
+### Why the readiness score is computed in code
+Just like the mock interview overall score, we never ask Gemini for `readiness_score`. Code weights each skill deterministically:
+- `must_have` = **3 points**, `good_to_have` = **1 point**
+- `have` = full points, `partial` = half points, `missing` = `0`
+- `readiness_score = Math.round((earned / total) * 100)` (returns `0` if `total === 0`).
+
+### Why progress lives in `localStorage` vs the database
+Each practice task checkbox saves to `localStorage` under `roadmap-progress-${roadmap.id}`:
+- **Pros:** zero extra backend endpoints or tables, instant UI updates, works offline, and resets cleanly when regenerating.
+- **Trade-off:** progress is tied to the current browser/device and doesn't sync across laptops or phones. Moving checkboxes to a DB column or table would be a clean next step once multi-device sync matters.
+
+### How `JSONB` stores nested data
+A roadmap contains nested arrays and objects (`skills`, `roadmap` phases containing `goals`/`topics`/`practice_tasks`, and `project_ideas`). Storing them in PostgreSQL `JSONB` columns lets us save and return the entire roadmap in a single row and query without designing 6 extra join tables just for static generated plan data.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -645,6 +686,21 @@ LLMs predict probable tokens rather than performing exact arithmetic, so they ca
 
 **45. What is a good division of labor between an LLM and your application code when grading?**
 Let the LLM handle qualitative judgment (per-question scores against a rubric, written feedback, summaries, hints). Let backend code handle math, totals, state transitions, and authorization checks so those invariants are always exact and trustworthy.
+
+**46. How would you explain the Skill Gap Roadmap as your own original feature in an interview?**
+I built it to close the loop between feedback and action: instead of just scoring a resume, it compares verified resume evidence against a target role, weights must-have vs good-to-have skills in backend code to calculate a deterministic readiness score, and produces a phased learning timeline with portfolio projects and progress tracking.
+
+**47. Why did you enforce the `"have" → evidence` rule in backend code instead of only writing it in the prompt?**
+Prompts guide an LLM, they don't guarantee compliance. Enforcing `if (status === 'have' && !evidence) status = 'partial'` in Node guarantees every `"have"` badge shown to the user is actually backed by resume proof and can't inflate their readiness score.
+
+**48. Why forbid URLs in the roadmap prompt?**
+LLMs often invent plausible-looking URLs that 404 or point to irrelevant pages. Asking for generic resource types (*"official documentation"*, *"a beginner course on X"*) avoids hallucinated links while staying genuinely useful.
+
+**49. What is the trade-off of storing checklist progress in `localStorage` instead of PostgreSQL?**
+`localStorage` is fast, simple, and requires no extra API requests, which makes it great for a single-device MVP. The downside is it won't sync across browsers or devices and clears if the user wipes browser storage.
+
+**50. Why is `GET /api/roadmaps/latest` registered before `GET /api/roadmaps/:id` in Express?**
+Express matches routes top to bottom. If `/:id` came first, a request to `/api/roadmaps/latest` would match `:id = "latest"` and fail ID validation with `400 Invalid roadmap ID` instead of reaching `getLatestRoadmap`.
 
 ---
 

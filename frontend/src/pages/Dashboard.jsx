@@ -8,6 +8,7 @@ import {
   FileCheck2,
   FileText,
   Mail,
+  Map as MapIcon,
   MessageSquareCode,
   Sparkles,
   TrendingUp,
@@ -16,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { getResumes } from '../services/resumeService.js';
 import { getInterviews } from '../services/interviewService.js';
+import { getLatestRoadmap } from '../services/roadmapService.js';
 import StatCard from '../components/dashboard/StatCard.jsx';
 import QuickActionCard from '../components/dashboard/QuickActionCard.jsx';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
@@ -54,6 +56,7 @@ export default function Dashboard() {
 
   const [resumes, setResumes] = useState([]);
   const [interviews, setInterviews] = useState([]);
+  const [latestRoadmap, setLatestRoadmap] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
@@ -62,13 +65,15 @@ export default function Dashboard() {
 
     async function fetchDashboardData() {
       try {
-        const [resumesData, interviewsData] = await Promise.all([
+        const [resumesData, interviewsData, roadmapData] = await Promise.all([
           getResumes().catch(() => ({ resumes: [] })),
           getInterviews().catch(() => ({ interviews: [] })),
+          getLatestRoadmap().catch(() => null),
         ]);
         if (isMounted) {
           setResumes(resumesData.resumes || []);
           setInterviews(interviewsData.interviews || []);
+          setLatestRoadmap(roadmapData?.roadmap || null);
         }
       } finally {
         if (isMounted) {
@@ -171,6 +176,16 @@ export default function Dashboard() {
           latestResume ? `/resumes/${latestResume.id}/review` : '/resumes'
         ),
     },
+    {
+      title: 'Skill Roadmap',
+      description:
+        'See missing role skills and follow a personalized learning plan.',
+      buttonLabel: latestRoadmap ? 'Open Roadmap' : 'Build Roadmap',
+      icon: MapIcon,
+      iconBg: 'bg-primary-gradient',
+      disabled: false,
+      onClick: () => navigate('/roadmap'),
+    },
   ];
 
   return (
@@ -237,12 +252,48 @@ export default function Dashboard() {
         <h3 className="mb-4 text-lg font-semibold text-ink-heading dark:text-slate-100">
           Quick Actions
         </h3>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickActions.map((action) => (
             <QuickActionCard key={action.title} {...action} />
           ))}
         </div>
       </section>
+
+      {/* Latest Skill Roadmap readiness banner */}
+      {!loadingData && latestRoadmap && (
+        <section className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4 sm:items-center">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-gradient text-white shadow-soft">
+              <MapIcon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold text-ink-heading dark:text-slate-100">
+                  Skill Gap Readiness: {latestRoadmap.target_role}
+                </h3>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${getScoreBadgeClass(
+                    latestRoadmap.readiness_score
+                  )}`}
+                >
+                  {latestRoadmap.readiness_score}%
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm text-ink-muted dark:text-slate-400">
+                {latestRoadmap.summary}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/roadmap"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-gradient px-4 py-2 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+          >
+            View Roadmap
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
+      )}
 
       {/* Two side-by-side panels */}
       <section className="grid gap-6 lg:grid-cols-2">

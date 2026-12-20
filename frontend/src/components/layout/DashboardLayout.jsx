@@ -9,6 +9,7 @@ const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
   '/resumes': 'Resumes',
   '/interviews': 'Mock Interviews',
+  '/roadmap': 'Skill Roadmap',
   '/profile': 'Profile',
 };
 
