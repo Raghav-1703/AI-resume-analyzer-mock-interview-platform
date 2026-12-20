@@ -32,7 +32,9 @@ export default function DashboardLayout() {
     localStorage.setItem('sidebar-collapsed', String(collapsed));
   }, [collapsed]);
 
-  const pageTitle = PAGE_TITLES[location.pathname] || 'Workspace';
+  const pageTitle = location.pathname.endsWith('/review')
+    ? 'Resume Review'
+    : PAGE_TITLES[location.pathname] || 'Workspace';
   const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'User';
   const initials = getInitials(user?.full_name);
 
