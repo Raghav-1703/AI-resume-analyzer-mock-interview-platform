@@ -124,34 +124,32 @@ export default function About() {
         </p>
       </section>
 
-      {/* Author placeholder */}
+      {/* Built by */}
       <section className="card p-6 sm:p-8">
         <h2 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
           Built By
         </h2>
-        <p className="mt-2 text-sm text-ink-body dark:text-slate-300">
-          [Your Name Here — update this placeholder in{' '}
-          <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-900">
-            frontend/src/pages/About.jsx
-          </code>
-          ]
+        <p className="mt-2 text-sm leading-relaxed text-ink-body dark:text-slate-300">
+          Hi, I&apos;m Raghav Agarwal. I built Smart Career Assistant to
+          practice full-stack development with AI integration, using AI coding
+          tools for speed while reviewing, testing and fixing the code myself.
         </p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm font-medium">
           <a
-            href="https://github.com/your-username"
+            href="https://github.com/Raghav-1703"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="rounded-xl border border-slate-200/60 bg-white px-4 py-2 text-ink-heading transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            GitHub (add link)
+            GitHub
           </a>
           <a
-            href="https://linkedin.com/in/your-profile"
+            href="https://www.linkedin.com/in/raghav-agarwal-a25136313/"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="rounded-xl border border-slate-200/60 bg-white px-4 py-2 text-ink-heading transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
-            LinkedIn (add link)
+            LinkedIn
           </a>
         </div>
       </section>
