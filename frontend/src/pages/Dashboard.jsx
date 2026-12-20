@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   Award,
   Briefcase,
   Calendar,
@@ -14,18 +15,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getResumes } from '../services/resumeService.js';
+import { getInterviews } from '../services/interviewService.js';
 import StatCard from '../components/dashboard/StatCard.jsx';
 import QuickActionCard from '../components/dashboard/QuickActionCard.jsx';
 import EmptyState from '../components/dashboard/EmptyState.jsx';
 import SkillChips from '../components/dashboard/SkillChips.jsx';
 import DashboardSkeleton from '../components/dashboard/DashboardSkeleton.jsx';
-
-// Static placeholders for features not built yet (interviews)
-const DASHBOARD_PLACEHOLDERS = {
-  interviewsTaken: 0,
-  averageInterviewScore: '--',
-  recentInterviews: [],
-};
 
 function getInitials(fullName) {
   const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
@@ -58,30 +53,31 @@ export default function Dashboard() {
   const navigate = useNavigate();
 
   const [resumes, setResumes] = useState([]);
-  const [loadingResumes, setLoadingResumes] = useState(true);
+  const [interviews, setInterviews] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
     if (!user) return;
     let isMounted = true;
 
-    async function fetchResumes() {
+    async function fetchDashboardData() {
       try {
-        const data = await getResumes();
+        const [resumesData, interviewsData] = await Promise.all([
+          getResumes().catch(() => ({ resumes: [] })),
+          getInterviews().catch(() => ({ interviews: [] })),
+        ]);
         if (isMounted) {
-          setResumes(data.resumes || []);
-        }
-      } catch {
-        if (isMounted) {
-          setResumes([]);
+          setResumes(resumesData.resumes || []);
+          setInterviews(interviewsData.interviews || []);
         }
       } finally {
         if (isMounted) {
-          setLoadingResumes(false);
+          setLoadingData(false);
         }
       }
     }
 
-    fetchResumes();
+    fetchDashboardData();
     return () => {
       isMounted = false;
     };
@@ -94,34 +90,49 @@ export default function Dashboard() {
   const firstName = user.full_name?.trim().split(/\s+/)[0] || 'there';
   const targetRole = user.target_role?.trim() || 'Role not set yet';
   const initials = getInitials(user.full_name);
+
   const latestResume = resumes[0] || null;
   const latestScore =
     latestResume?.has_review && latestResume.review_score != null
       ? latestResume.review_score
       : '--';
 
+  const completedInterviews = interviews.filter(
+    (item) => item.status === 'completed' && item.overall_score != null
+  );
+  const averageInterviewScore =
+    completedInterviews.length > 0
+      ? Math.round(
+          completedInterviews.reduce(
+            (sum, item) => sum + Number(item.overall_score),
+            0
+          ) / completedInterviews.length
+        )
+      : '--';
+  const recentInterviews = interviews.slice(0, 3);
+
   const stats = [
     {
       label: 'Resumes Uploaded',
-      value: loadingResumes ? '...' : resumes.length,
+      value: loadingData ? '...' : resumes.length,
       icon: FileText,
       iconBg: 'bg-feature-blue',
     },
     {
       label: 'Latest Resume Score',
-      value: loadingResumes ? '...' : latestScore,
+      value: loadingData ? '...' : latestScore,
       icon: TrendingUp,
       iconBg: 'bg-feature-green',
     },
     {
       label: 'Interviews Taken',
-      value: DASHBOARD_PLACEHOLDERS.interviewsTaken,
+      value: loadingData ? '...' : completedInterviews.length,
       icon: MessageSquareCode,
       iconBg: 'bg-feature-cyan',
     },
     {
       label: 'Average Interview Score',
-      value: DASHBOARD_PLACEHOLDERS.averageInterviewScore,
+      value: loadingData ? '...' : averageInterviewScore,
       icon: Award,
       iconBg: 'bg-primary-gradient',
     },
@@ -145,7 +156,8 @@ export default function Dashboard() {
       buttonLabel: 'Start Session',
       icon: MessageSquareCode,
       iconBg: 'bg-feature-cyan',
-      disabled: true,
+      disabled: false,
+      onClick: () => navigate('/interviews'),
     },
     {
       title: 'View Resume Review',
@@ -238,7 +250,7 @@ export default function Dashboard() {
           <h3 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
             Latest Resume Review
           </h3>
-          {loadingResumes ? (
+          {loadingData ? (
             <div className="mt-4 h-36 animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-700/60" />
           ) : latestResume ? (
             latestResume.has_review ? (
@@ -321,16 +333,87 @@ export default function Dashboard() {
         </div>
 
         <div className="card p-6">
-          <h3 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
-            Recent Interviews
-          </h3>
-          {DASHBOARD_PLACEHOLDERS.recentInterviews.length === 0 && (
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-lg font-semibold text-ink-heading dark:text-slate-100">
+              Recent Interviews
+            </h3>
+            {recentInterviews.length > 0 && (
+              <Link
+                to="/interviews"
+                className="text-xs font-medium text-badge-text hover:underline dark:text-primary-cyan"
+              >
+                View all
+              </Link>
+            )}
+          </div>
+
+          {loadingData ? (
+            <div className="mt-4 space-y-3">
+              {[1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-16 animate-pulse rounded-xl bg-slate-200/70 dark:bg-slate-700/60"
+                />
+              ))}
+            </div>
+          ) : recentInterviews.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              {recentInterviews.map((item) => {
+                const isCompleted = item.status === 'completed';
+                const targetPath = isCompleted
+                  ? `/interviews/${item.id}/report`
+                  : `/interviews/${item.id}`;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/60 bg-slate-50/60 p-4 dark:border-slate-700/60 dark:bg-slate-900/40"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink-heading dark:text-slate-100">
+                        {item.target_role}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted dark:text-slate-400">
+                        <span className="capitalize">{item.difficulty}</span>
+                        <span>•</span>
+                        <span>{formatDate(item.created_at)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      {isCompleted && item.overall_score != null ? (
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${getScoreBadgeClass(
+                            item.overall_score
+                          )}`}
+                        >
+                          {item.overall_score}/100
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-badge-bg px-2.5 py-0.5 text-xs font-semibold text-badge-text dark:bg-primary-blue/20 dark:text-primary-cyan">
+                          In progress
+                        </span>
+                      )}
+
+                      <Link
+                        to={targetPath}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200/60 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-heading transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        {isCompleted ? 'View' : 'Continue'}
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
             <EmptyState
               icon={MessageSquareCode}
               title="No mock interviews yet"
               description="Complete a mock interview session and your scores and feedback will appear here."
-              buttonLabel="Start Mock Interview (Coming soon)"
-              disabled
+              buttonLabel="Start Mock Interview"
+              onClick={() => navigate('/interviews')}
             />
           )}
         </div>

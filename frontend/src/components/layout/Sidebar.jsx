@@ -19,7 +19,6 @@ const navItems = [
     to: '/interviews',
     label: 'Interviews',
     icon: MessageSquareCode,
-    disabled: true,
   },
   {
     to: '/jobs',

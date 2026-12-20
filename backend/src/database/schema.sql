@@ -29,3 +29,30 @@ CREATE TABLE IF NOT EXISTS resume_reviews (
   ats_feedback TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS interviews (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  resume_id INTEGER REFERENCES resumes(id) ON DELETE SET NULL,
+  target_role TEXT NOT NULL,
+  difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard')),
+  status TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'completed')),
+  overall_score INTEGER,
+  summary TEXT,
+  strengths JSONB,
+  improvements JSONB,
+  created_at TIMESTAMP DEFAULT NOW(),
+  completed_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS interview_questions (
+  id SERIAL PRIMARY KEY,
+  interview_id INTEGER NOT NULL REFERENCES interviews(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  question TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('technical', 'behavioral', 'project')),
+  answer TEXT,
+  score INTEGER,
+  feedback TEXT,
+  ideal_answer_hint TEXT
+);

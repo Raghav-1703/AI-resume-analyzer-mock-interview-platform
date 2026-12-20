@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
   '/resumes': 'Resumes',
+  '/interviews': 'Mock Interviews',
   '/profile': 'Profile',
 };
 
@@ -34,7 +35,12 @@ export default function DashboardLayout() {
 
   const pageTitle = location.pathname.endsWith('/review')
     ? 'Resume Review'
-    : PAGE_TITLES[location.pathname] || 'Workspace';
+    : location.pathname.startsWith('/interviews/') &&
+        location.pathname.endsWith('/report')
+      ? 'Interview Report'
+      : location.pathname.startsWith('/interviews/')
+        ? 'Interview Session'
+        : PAGE_TITLES[location.pathname] || 'Workspace';
   const firstName = user?.full_name?.trim().split(/\s+/)[0] || 'User';
   const initials = getInitials(user?.full_name);
 

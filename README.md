@@ -40,6 +40,11 @@ AI resume analyzer and mock interview platform.
 | `DELETE` | `/api/resumes/:id` | Bearer JWT | Delete a resume owned by the user |
 | `POST` | `/api/resumes/:id/review` | Bearer JWT | Generate (or return cached) AI resume review; pass `{ regenerate: true }` to refresh |
 | `GET` | `/api/resumes/:id/review` | Bearer JWT | Return saved AI review for a resume owned by the user |
+| `POST` | `/api/interviews` | Bearer JWT | Create an interview and generate tailored AI questions |
+| `GET` | `/api/interviews` | Bearer JWT | List current user's mock interviews |
+| `GET` | `/api/interviews/:id` | Bearer JWT | Get interview (hides scores/hints while `in_progress`) |
+| `POST` | `/api/interviews/:id/submit` | Bearer JWT | Save all answers, evaluate in one batched AI call, return report |
+| `DELETE` | `/api/interviews/:id` | Bearer JWT | Delete an interview owned by the user |
 
 ## Environment Variables (`backend/.env`)
 
@@ -51,5 +56,5 @@ AI resume analyzer and mock interview platform.
 | `JWT_EXPIRES_IN` | `7d` | JWT expiration duration (e.g. `1h`, `7d`) |
 | `BCRYPT_SALT_ROUNDS` | `12` | Salt rounds used when hashing passwords with `bcryptjs` |
 | `GEMINI_API_KEY` | *(required)* | Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Google Gemini model name |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Google Gemini model name |
 

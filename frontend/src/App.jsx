@@ -10,6 +10,9 @@ import Register from './pages/Register.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Resumes from './pages/Resumes.jsx';
 import ResumeReview from './pages/ResumeReview.jsx';
+import Interviews from './pages/Interviews.jsx';
+import InterviewSession from './pages/InterviewSession.jsx';
+import InterviewReport from './pages/InterviewReport.jsx';
 import Profile from './pages/Profile.jsx';
 import About from './pages/About.jsx';
 
@@ -79,6 +82,9 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/resumes" element={<Resumes />} />
         <Route path="/resumes/:id/review" element={<ResumeReview />} />
+        <Route path="/interviews" element={<Interviews />} />
+        <Route path="/interviews/:id" element={<InterviewSession />} />
+        <Route path="/interviews/:id/report" element={<InterviewReport />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
     </Routes>
