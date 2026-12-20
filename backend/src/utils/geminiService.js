@@ -30,6 +30,24 @@ function withTimeout(promise, timeoutMs) {
   });
 }
 
+function sanitizeErrorMessage(message) {
+  let safe = String(message || '');
+  if (config.geminiApiKey) {
+    safe = safe.split(config.geminiApiKey).join('[REDACTED]');
+  }
+  return safe.replace(/([?&]key=)[^&\s"']+/gi, '$1[REDACTED]');
+}
+
+function logGeminiError(err, attempt) {
+  console.error('[Gemini call failed]', {
+    attempt,
+    model: config.geminiModel,
+    name: err?.name || 'Error',
+    status: err?.status || err?.statusCode || null,
+    message: sanitizeErrorMessage(err?.message),
+  });
+}
+
 function mapGeminiError(err) {
   if (err?.isTimeout) {
     return err;
@@ -46,7 +64,7 @@ function mapGeminiError(err) {
     rawMessage.includes('quota')
   ) {
     return createAppError(
-      'AI service rate limit reached. Please wait a moment and try again.',
+      'AI quota exceeded or rate limit reached (429). Please wait a moment and try again.',
       429
     );
   }
@@ -55,11 +73,55 @@ function mapGeminiError(err) {
     status === 401 ||
     status === 403 ||
     rawMessage.includes('api key') ||
-    rawMessage.includes('api_key')
+    rawMessage.includes('api_key') ||
+    rawMessage.includes('api_key_invalid') ||
+    rawMessage.includes('unauthenticated') ||
+    rawMessage.includes('permission_denied')
   ) {
     return createAppError(
-      'AI service could not authenticate. Please verify the server GEMINI_API_KEY configuration.',
+      `Invalid Gemini API key (${status || 401}). Please verify GEMINI_API_KEY in backend/.env.`,
       500
+    );
+  }
+
+  if (
+    status === 404 ||
+    (rawMessage.includes('model') &&
+      (rawMessage.includes('not found') ||
+        rawMessage.includes('not supported') ||
+        rawMessage.includes('is not available')))
+  ) {
+    return createAppError(
+      `Invalid or unavailable Gemini model name "${config.geminiModel}" (404). Please check GEMINI_MODEL in backend/.env.`,
+      502
+    );
+  }
+
+  if (
+    status === 400 &&
+    (rawMessage.includes('schema') ||
+      rawMessage.includes('responseschema') ||
+      rawMessage.includes('response_schema') ||
+      rawMessage.includes('responsemimetype') ||
+      rawMessage.includes('response_mime_type'))
+  ) {
+    return createAppError(
+      'Invalid Gemini response schema configuration (400). Please check responseSchema in the server.',
+      502
+    );
+  }
+
+  if (status === 400) {
+    return createAppError(
+      'Gemini rejected the request (400). Check the server logs for details.',
+      502
+    );
+  }
+
+  if (status === 503 || rawMessage.includes('unavailable') || rawMessage.includes('overloaded')) {
+    return createAppError(
+      'Gemini AI service is temporarily unavailable (503). Please try again shortly.',
+      503
     );
   }
 
@@ -68,7 +130,7 @@ function mapGeminiError(err) {
   }
 
   return createAppError(
-    'AI analysis failed due to an unexpected service error. Please try again.',
+    'AI analysis failed due to an unexpected service error. Check server logs for details.',
     502
   );
 }
@@ -114,6 +176,7 @@ export async function generateStructuredJson({
         timeoutMs
       );
     } catch (err) {
+      logGeminiError(err, attempt);
       throw mapGeminiError(err);
     }
 
