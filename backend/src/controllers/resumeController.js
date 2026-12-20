@@ -33,10 +33,22 @@ export async function uploadResume(req, res, next) {
 export async function listResumes(req, res, next) {
   try {
     const result = await pool.query(
-      `SELECT id, file_name, page_count, created_at, LEFT(extracted_text, 200) AS preview
-       FROM resumes
-       WHERE user_id = $1
-       ORDER BY created_at DESC`,
+      `SELECT r.id, r.file_name, r.page_count, r.created_at,
+              LEFT(r.extracted_text, 200) AS preview,
+              (rr.id IS NOT NULL) AS has_review,
+              rr.score AS review_score,
+              rr.summary AS review_summary,
+              rr.created_at AS review_created_at
+       FROM resumes r
+       LEFT JOIN LATERAL (
+         SELECT id, score, summary, created_at
+         FROM resume_reviews
+         WHERE resume_id = r.id AND user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 1
+       ) rr ON TRUE
+       WHERE r.user_id = $1
+       ORDER BY r.created_at DESC`,
       [req.user.id]
     );
 

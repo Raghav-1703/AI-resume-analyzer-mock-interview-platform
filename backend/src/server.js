@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import pool from './database/db.js';
 import authRoutes from './routes/authRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -20,6 +21,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/resumes', resumeRoutes);
+app.use('/api/resumes', reviewRoutes);
 
 app.use(errorHandler);
 
