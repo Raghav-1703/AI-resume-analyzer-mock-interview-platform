@@ -38,6 +38,8 @@ AI resume analyzer and mock interview platform.
 | `GET` | `/api/resumes` | Bearer JWT | List current user's resumes with a 200-char preview |
 | `GET` | `/api/resumes/:id` | Bearer JWT | Return full extracted text for one resume owned by the user |
 | `DELETE` | `/api/resumes/:id` | Bearer JWT | Delete a resume owned by the user |
+| `POST` | `/api/resumes/:id/review` | Bearer JWT | Generate (or return cached) AI resume review; pass `{ regenerate: true }` to refresh |
+| `GET` | `/api/resumes/:id/review` | Bearer JWT | Return saved AI review for a resume owned by the user |
 
 ## Environment Variables (`backend/.env`)
 
@@ -48,5 +50,6 @@ AI resume analyzer and mock interview platform.
 | `JWT_SECRET` | *(required)* | Secret key used to sign and verify JWTs |
 | `JWT_EXPIRES_IN` | `7d` | JWT expiration duration (e.g. `1h`, `7d`) |
 | `BCRYPT_SALT_ROUNDS` | `12` | Salt rounds used when hashing passwords with `bcryptjs` |
-| `GEMINI_API_KEY` | — | Google Gemini API key |
+| `GEMINI_API_KEY` | *(required)* | Google Gemini API key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Google Gemini model name |
 
