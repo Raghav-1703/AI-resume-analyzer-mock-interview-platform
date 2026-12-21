@@ -25,7 +25,11 @@ export default function errorHandler(err, _req, res, _next) {
 
   const statusCode = err.statusCode || 500;
   if (statusCode >= 500) {
-    console.error('Server error:', err);
+    console.error('Server error:', {
+      name: err.name || 'Error',
+      code: err.code || null,
+      message: err.message || 'Internal server error',
+    });
   }
 
   const message =

@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import dotenv from 'dotenv';
 import pool from './database/db.js';
 import config from './utils/config.js';
 import authRoutes from './routes/authRoutes.js';
@@ -11,10 +10,8 @@ import interviewRoutes from './routes/interviewRoutes.js';
 import roadmapRoutes from './routes/roadmapRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
 
-dotenv.config();
-
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = config.port;
 
 app.set('trust proxy', 1);
 app.use(helmet());

@@ -581,6 +581,38 @@ In `frontend/src/services/api.js`, an Axios response interceptor watches for `40
 
 ---
 
+## Task 10: Deployment
+
+### Build and start commands
+- **Frontend (Vercel):**
+  - Build command: `npm run build` (runs `vite build` and outputs static files into `frontend/dist`)
+  - Output directory: `dist`
+  - Root directory: `frontend`
+- **Backend (Render):**
+  - Build command: `npm install`
+  - Start command: `npm start` (runs `node src/server.js`, NOT `nodemon`)
+  - Root directory: `backend`
+  - `"engines": { "node": ">=22.0.0" }` ensures Render picks a compatible Node version.
+
+### Environment variables per environment
+We keep the exact same variable *names* everywhere, and just swap their *values* in each platform's dashboard (never in Git):
+- **Local (`backend/.env` & `frontend/.env`):** `FRONTEND_URL=http://localhost:5173`, `VITE_API_URL=http://localhost:5000/api`.
+- **Production (Render & Vercel):** `FRONTEND_URL=https://your-app.vercel.app`, `VITE_API_URL=https://your-backend.onrender.com/api`, a strong random `JWT_SECRET`, and Neon's `DATABASE_URL`. Render sets `PORT` automatically.
+
+### Why CORS must match the deployed frontend URL
+In development the browser runs on `http://localhost:5173`, so CORS allows that origin. Once deployed to Vercel, the browser sends `Origin: https://your-app.vercel.app`. If `FRONTEND_URL` on Render still only lists `localhost:5173`, every browser API request gets blocked with `403 Origin not allowed by CORS`.
+
+### Why SPA rewrites are needed (`frontend/vercel.json`)
+React Router handles URLs like `/dashboard`, `/resumes`, and `/interviews/5` purely in the browser. When you refresh `/dashboard` directly, Vercel looks for a real file at `/dashboard/index.html`, doesn't find one, and returns `404`. Adding `vercel.json` rewrites every path (`/(.*)`) to `/index.html` so React boots and renders the right route.
+
+### Cold starts on free hosting
+Render's free tier puts idle web services to sleep after a period of inactivity. The first request after a break wakes the container up, which can take 30–50 seconds. Having a lightweight `GET /api/health` endpoint makes it easy to check when the server is awake.
+
+### Why secrets are never committed
+Once a secret (like `GEMINI_API_KEY`, `DATABASE_URL`, or `JWT_SECRET`) is committed—even if you delete it in a later commit—it stays inside Git history forever. Bots scan public GitHub repos within seconds to steal leaked keys. We keep `.env` in `.gitignore`, commit only `.env.example` placeholders, and enter real values straight into Render/Vercel dashboards.
+
+---
+
 ## Interview Questions I Should Be Able To Answer
 
 **1. Why shouldn't you store plain-text passwords, and how is hashing different from encryption?**
@@ -747,6 +779,21 @@ It sets secure HTTP response headers automatically (disabling `X-Powered-By`, pr
 
 **55. Why use `credentials: false` in CORS when authenticating with Bearer JWTs?**
 `credentials: true` is only needed when browsers automatically attach cookies or HTTP Basic auth headers. Because we explicitly pass `Authorization: Bearer <token>` from `localStorage`, keeping `credentials: false` simplifies CORS and reduces CSRF surface.
+
+**56. Why does refreshing `/dashboard` on a deployed React SPA return 404 without a rewrite rule?**
+A static host like Vercel looks for a literal file matching the URL path. Because React Router defines `/dashboard` only in client-side JS, you need a rewrite (`/(.*) -> /index.html`) so the host always serves the SPA shell and lets React handle the route.
+
+**57. What happens if you forget to update `FRONTEND_URL` on Render after deploying the frontend to Vercel?**
+Browsers enforce the Same-Origin Policy and send Vercel's URL in the `Origin` header. Render's CORS allowlist rejects any origin not in `FRONTEND_URL`, causing every API call from the deployed site to fail with `403`.
+
+**58. Why shouldn't you use `nodemon` as the start command in production?**
+`nodemon` is a dev file watcher meant to restart the server when you edit code locally. It adds unnecessary memory/CPU overhead in production; `npm start` should run `node src/server.js` directly.
+
+**59. Why is deleting a leaked `.env` file in a new commit not enough to keep it secret?**
+Git keeps every previous snapshot in commit history. Anyone can run `git log -p` or check older commits to recover the secret, so a leaked key must always be rotated/revoked immediately and removed from history if needed.
+
+**60. Why did we pass `ssl: { rejectUnauthorized: false }` while stripping `sslmode=require` from the parsed URL in `db.js`?**
+In `pg-connection-string` v2, `sslmode=require` emits a deprecation warning because v3 will change it to weaker libpq semantics. Stripping that query param and explicitly passing the `ssl` object keeps the exact same TLS connection behavior with zero startup warnings.
 
 ---
 
