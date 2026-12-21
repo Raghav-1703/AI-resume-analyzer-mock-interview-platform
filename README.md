@@ -1,6 +1,6 @@
 # 🚀 Smart Career Assistant
 
-A full-stack career prep app where you can upload a PDF resume, get an ATS-style AI review, practice resume-based mock interviews with AI feedback, and follow a personalized skill gap roadmap. Built with React, Node.js, Express, PostgreSQL (Neon), and Google Gemini.
+Smart Career Assistant is an AI-powered platform where users upload a PDF resume, get an ATS-style AI review, practice resume-based mock interviews with AI evaluation, and follow a personalized skill gap roadmap. Built with React, Node.js, Express, PostgreSQL (Neon), and Google Gemini.
 
 ## 🌐 Live Demo
 
@@ -113,17 +113,6 @@ npm run dev
 - Prompt injection guards wrapping resume text and interview answers as passive data, with derived scores computed in code
 - Secrets kept strictly in environment variables (`.env` gitignored; required vars fail fast at startup)
 
-## 📸 Screenshots
-
-Place screenshots in `docs/screenshots/`:
-
-- Landing — `docs/screenshots/landing.png` *(placeholder)*
-- Dashboard — `docs/screenshots/dashboard.png` *(placeholder)*
-- Resume Review — `docs/screenshots/resume-review.png` *(placeholder)*
-- Interview Session — `docs/screenshots/interview-session.png` *(placeholder)*
-- Interview Report — `docs/screenshots/interview-report.png` *(placeholder)*
-- Skill Roadmap — `docs/screenshots/roadmap.png` *(placeholder)*
-- Profile — `docs/screenshots/profile.png` *(placeholder)*
 
 ## ⚠️ Known Limitations
 
@@ -133,6 +122,7 @@ Place screenshots in `docs/screenshots/`:
 - No email verification or forgot-password flow yet
 - Skill roadmap checklist progress is stored in browser `localStorage` (not synced across devices)
 
+<<<<<<< HEAD
 🔮 Future Improvements
 
 - Voice-based AI Interview
@@ -145,7 +135,23 @@ Place screenshots in `docs/screenshots/`:
 - AI Job Recommendation
 - Company-wise Interview Questions
 - Interview Analytics Dashboard
+=======
+
+🔮 Future Improvements
+
+Voice-based AI Interview
+Resume Versioning
+Cloud Storage for Resume Uploads
+Email Verification
+Forgot Password
+AI Career Roadmap
+AI Cover Letter Generator
+AI Job Recommendation
+Company-wise Interview Questions
+Interview Analytics Dashboard
+>>>>>>> d95c045 (docs: rewrite README)
 
 ## 👨‍💻 Author
 
-**Raghav Agarwal** — [GitHub](https://github.com/Raghav-1703) · [LinkedIn](https://www.linkedin.com/in/raghav-agarwal-a25136313/)
+**Raghav Agarwal** — [GitHub](https://github.com/Raghav-1703) 
+                    [LinkedIn](https://www.linkedin.com/in/raghav-agarwal-a25136313/)
