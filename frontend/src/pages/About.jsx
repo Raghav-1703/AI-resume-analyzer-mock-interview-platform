@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   FileText,
   Info,
   Map as MapIcon,
@@ -7,6 +9,7 @@ import {
   Upload,
 } from 'lucide-react';
 import usePageTitle from '../hooks/usePageTitle.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const techStack = [
   'React (Vite)',
@@ -52,6 +55,7 @@ const steps = [
 
 export default function About() {
   usePageTitle('About');
+  const { user } = useAuth();
 
   return (
     <main className="mx-auto max-w-4xl space-y-10 px-4 py-14 sm:px-6">
@@ -72,6 +76,33 @@ export default function About() {
           interview questions, and follow a practical roadmap you can actually
           check off.
         </p>
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          {user ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+            >
+              Go to Dashboard
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-gradient px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90"
+              >
+                Get Started
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/login"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-200/60 bg-white px-5 py-2.5 text-sm font-semibold text-ink-heading shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                Login
+              </Link>
+            </>
+          )}
+        </div>
       </section>
 
       {/* How it works */}

@@ -6,6 +6,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import usePageTitle from '../hooks/usePageTitle.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const features = [
   {
@@ -33,6 +34,8 @@ const features = [
 
 export default function Landing() {
   usePageTitle('');
+  const { user } = useAuth();
+
   return (
     <div className="relative overflow-x-clip">
       {/* Subtle background gradient blob */}
@@ -62,20 +65,32 @@ export default function Landing() {
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Link
-              to="/register"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-gradient px-6 py-3 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90 sm:w-auto"
-            >
-              Get Started
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            {user ? (
+              <Link
+                to="/dashboard"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-gradient px-6 py-3 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90 sm:w-auto"
+              >
+                Go to Dashboard
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/register"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary-gradient px-6 py-3 text-sm font-semibold text-white shadow-soft transition-opacity hover:opacity-90 sm:w-auto"
+                >
+                  Get Started
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
 
-            <Link
-              to="/login"
-              className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200/60 bg-white px-6 py-3 text-sm font-semibold text-ink-heading shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:w-auto"
-            >
-              Login
-            </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200/60 bg-white px-6 py-3 text-sm font-semibold text-ink-heading shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:w-auto"
+                >
+                  Login
+                </Link>
+              </>
+            )}
           </div>
         </section>
 
