@@ -133,6 +133,19 @@ Place screenshots in `docs/screenshots/`:
 - No email verification or forgot-password flow yet
 - Skill roadmap checklist progress is stored in browser `localStorage` (not synced across devices)
 
+🔮 Future Improvements
+
+Voice-based AI Interview
+Resume Versioning
+Cloud Storage for Resume Uploads
+Email Verification
+Forgot Password
+AI Career Roadmap
+AI Cover Letter Generator
+AI Job Recommendation
+Company-wise Interview Questions
+Interview Analytics Dashboard
+
 ## 👨‍💻 Author
 
 **Raghav Agarwal** — [GitHub](https://github.com/Raghav-1703) · [LinkedIn](https://www.linkedin.com/in/raghav-agarwal-a25136313/)
