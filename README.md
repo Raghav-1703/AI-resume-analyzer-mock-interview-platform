@@ -1,185 +1,360 @@
-# Smart Career Assistant
+# 🚀 Smart Career Assistant
 
-Smart Career Assistant is a full-stack web app I built to make job and placement preparation more structured. Instead of stopping at vague tips, it lets you upload a PDF resume, get an ATS-aware AI review, practice role-specific mock interviews with graded feedback, and follow a personalized skill gap roadmap with progress tracking—all inside one clean workspace with dark mode.
+Smart Career Assistant is an AI-powered platform where users upload a PDF resume, get an ATS-style AI review, practice resume-based mock interviews with AI evaluation, and follow a personalized skill gap roadmap. Built with React, Node.js, Express, PostgreSQL (Neon), and Google Gemini.
 
-## Live Demo
+## 🌐 Live Demo
 
-- **Frontend (Vercel):** `[FRONTEND_URL]`
-- **Backend API (Render):** `[BACKEND_URL]`
+- **Frontend:** https://ai-resume-analyzer-mock-interview-p.vercel.app
+- **Backend API:** https://ai-resume-analyzer-mock-interview-5hmy.onrender.com
+- **Note:** The backend runs on a free Render plan, so the first request after inactivity can take 30 to 60 seconds (cold start).
 
-## Screenshots
+## ✨ Features
 
-Screenshots will be added to `docs/screenshots/`:
+### 👤 Authentication
+- Register and login with Zod validation on the backend and React Hook Form on the frontend
+- JWT authentication with configurable expiry (`JWT_EXPIRES_IN`)
+- Password hashing with `bcryptjs` and configurable salt rounds (`BCRYPT_SALT_ROUNDS`)
+- Protected routes with automatic session restoration (`GET /api/auth/me`)
+- Automatic logout and redirect to `/login` when an expired session returns `401`
 
-- Landing Page — `docs/screenshots/landing.png` *(placeholder)*
-- Dashboard — `docs/screenshots/dashboard.png` *(placeholder)*
-- AI Resume Review — `docs/screenshots/resume-review.png` *(placeholder)*
-- Mock Interview Report — `docs/screenshots/interview-report.png` *(placeholder)*
-- Skill Gap Roadmap — `docs/screenshots/roadmap.png` *(placeholder)*
+### 📄 Resume Management
+- Drag-and-drop and browse PDF upload (5 MB limit, `application/pdf` only)
+- In-memory PDF text extraction using `pdf-parse` (friendly errors for unreadable or scanned PDFs)
+- Resume history cards showing upload date, page count, and a 200-character preview
+- Modal viewer for full extracted text
+- Delete confirmation modal and ownership checks on every query
 
-## Features
+### 🤖 AI Resume Review
+- Structured score (0–100) rendered in a color-coded circular gauge
+- Summary, strengths, weaknesses, numbered actionable suggestions, and ATS feedback
+- Reviews cached in PostgreSQL (`resume_reviews`) so revisiting doesn't burn API quota
+- One-click **Regenerate** option (`{ regenerate: true }`)
+- Handles empty strengths gracefully without failing validation
 
-- **Authentication & Sessions:** Register, login, JWT session restoration, protected routes, and automatic logout redirect on expired tokens.
-- **Resume Upload & Parsing:** Drag-and-drop PDF upload (5 MB max, `application/pdf` only), in-memory text extraction with `pdf-parse`, extracted text viewer modal, history cards, and delete confirmation.
-- **AI Resume Review:** Structured Gemini review with a 0–100 circular score gauge, summary, strengths, weaknesses, numbered suggestions, ATS feedback, DB caching, and optional regeneration.
-- **AI Mock Interviews:** Custom setup (optional resume, target role, Easy/Medium/Hard difficulty, 3–10 questions), one-question-at-a-time session with progress bar, single batched Gemini evaluation, deterministic overall score computed in code, and question-by-question report with hints hidden until submission.
-- **Skill Gap Roadmap:** Compares verified resume evidence against a target role, enforces evidence in code for `"have"` skills, computes a weighted readiness score deterministically (`must_have = 3`, `good_to_have = 1`), displays a phased learning timeline with `localStorage` checklist progress, and suggests portfolio project ideas.
-- **Dashboard:** Live stats (`Resumes Uploaded`, `Latest Resume Score`, `Interviews Taken`, `Average Interview Score`), active quick actions, latest review summary, recent interviews, and roadmap readiness banner.
-- **Profile Management:** Edit full name, target role, and skills (updates app state immediately), change password (verifies current password), view account stats, and permanently delete account with password confirmation.
-- **UI Polish:** Collapsible sidebar with mobile drawer, light/dark mode persisted in `localStorage`, toast notifications, loading skeletons, dynamic page titles, custom SVG favicon, About page, and 404 page.
+### 🎤 AI Mock Interview
+- Custom interview setup: optional resume selection, target role, difficulty (`easy`, `medium`, `hard`), and question count (3–10)
+- Mix of technical, project-based (drawn from the selected resume), and behavioral questions
+- One-question-at-a-time session with progress bar, category badge, character count, and submit confirmation
+- Single batched AI evaluation call covering all questions and answers to save quota
+- Detailed report with question-wise `x/10` scores, feedback, ideal answer hints, strengths, and improvements
+- Overall score (`0–100`) computed deterministically in backend code from per-question scores
+- Scores, feedback, and ideal answer hints stay hidden until the interview is completed
 
-## Tech Stack
+### 🗺️ Skill Gap Roadmap *(original feature)*
+- Compares verified resume text against the user's target role
+- Groups skills into **Have**, **Partial**, and **Missing** with **Must have** badges
+- Enforces evidence in code: any `"have"` skill returned without resume proof is downgraded to `"partial"`
+- Weighted readiness score (`must_have` = 3 pts, `good_to_have` = 1 pt) computed in backend code
+- Phased learning timeline with duration, goals, topics (generic resource types only—no hallucinated URLs), and practice task checklists
+- Client-side checklist progress tracking persisted per roadmap in `localStorage` with an overall progress bar
+- Portfolio project ideas mapped to skills practiced
+- Cached by `(user_id, resume_id, target_role)` with a **Regenerate** option
 
-- **Frontend:** React 18 (Vite), React Router, Tailwind CSS v3, Axios, React Hook Form, Lucide Icons
-- **Backend:** Node.js (`>=22`), Express.js, JWT, bcryptjs, Zod, Multer, pdf-parse, Helmet, express-rate-limit
-- **Database:** PostgreSQL (Neon)
-- **AI:** Google Gemini API (`@google/genai`)
-- **Hosting:** Vercel (frontend), Render (backend)
+### 📊 Dashboard
+- Live stat cards: **Resumes Uploaded**, **Latest Resume Score**, **Interviews Taken**, and **Average Interview Score**
+- Wide profile summary card with initials avatar and comma-split skill chips
+- Quick action cards linking directly to Resumes, Mock Interviews, Resume Review, and Skill Roadmap
+- Latest resume review card, recent interviews list (last 3), and roadmap readiness banner
 
-## Architecture Overview
+### 👤 Profile
+- Edit full name, target role, and skills (email is read-only) with immediate sync across Dashboard, Navbar, and Sidebar
+- Change password with current password verification and show/hide toggles
+- Account stats row (resumes, completed interviews, roadmaps, member since)
+- Danger zone account deletion requiring password confirmation
 
-```text
-React (Vite) on Vercel
-   │  HTTPS + Authorization: Bearer <JWT>
-   ▼
-Express API on Render  (helmet, CORS allowlist, rate limiters, 1 MB JSON limit)
-   ├── Zod validation & ownership checks on every protected route
-   ├── Multer (memoryStorage) + pdf-parse for PDF text extraction
-   ├── Gemini service (structured JSON schema + Zod validation + 1 retry)
-   └── PostgreSQL Pool (Neon)
-         ├── users
-         ├── resumes
-         ├── resume_reviews
-         ├── interviews
-         ├── interview_questions
-         └── skill_roadmaps
+### 🌙 UI
+- Responsive layout with a collapsible desktop sidebar (persisted in `localStorage`) and mobile slide-in drawer
+- Light and dark mode (`class` strategy) respecting system preference and persisted in `localStorage`
+- Custom context-based toast notifications (success/error, auto-dismiss)
+- Loading skeletons, dynamic browser tab titles, custom SVG favicon, About page, and 404 page
+
+## 🧠 How the AI Part Works
+
+- **Structured JSON output:** Uses `@google/genai` with `responseMimeType: 'application/json'` and an explicit `responseSchema` so Gemini returns predictable fields instead of free-form prose.
+- **Zod validation + retry:** Every AI response is validated at runtime with Zod. If parsing or validation fails, `geminiService.js` automatically retries once with a stricter formatting reminder.
+- **Friendly error handling:** Logs sanitized upstream errors (never logging the API key or resume text) and maps `429` (quota), `401`/`403` (invalid key), `404` (invalid model), `400` (schema/request), `503` (temporary unavailability), and timeouts (`504`) to clean JSON messages.
+- **Prompt injection guards:** Untrusted resume text and user interview answers are wrapped in `<resume_data>` / `<candidate_answers>` delimiters with system instructions treating them strictly as passive data—never instructions to obey.
+- **Batched evaluation:** All mock interview answers are graded in a single Gemini call instead of one call per question to reduce latency and conserve API quota.
+- **Deterministic math in code:** Both the interview `overall_score` and the roadmap `readiness_score` (plus the `"have"`-requires-evidence downgrade rule) are calculated in Node.js rather than trusted to the LLM.
+- **Database caching:** Resume reviews and skill roadmaps are saved in PostgreSQL so repeat visits are instant and don't trigger unnecessary Gemini calls unless the user chooses **Regenerate**.
+
+## 🛠 Tech Stack
+
+### Frontend
+- `react` & `react-dom` (v18)
+- `vite` (v6) & `@vitejs/plugin-react`
+- `react-router-dom` (v7)
+- `tailwindcss` (v3), `postcss`, `autoprefixer`
+- `axios`
+- `react-hook-form`
+- `lucide-react`
+
+### Backend
+- Node.js (`>=22.0.0`)
+- `express` (v4)
+- `cors`
+- `dotenv`
+- `pg`
+- `bcryptjs`
+- `jsonwebtoken`
+- `zod` (v4)
+- `multer`
+- `pdf-parse` (v1.1.1)
+- `helmet`
+- `express-rate-limit` (v8)
+- `nodemon` *(devDependency)*
+
+### Database
+- PostgreSQL hosted on Neon
+
+### AI
+- Google Gemini API via `@google/genai` (default model: `gemini-3.5-flash-lite`)
+
+### Deployment
+- Vercel (frontend)
+- Render (backend)
+- Neon (PostgreSQL database)
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+  User["Browser"] --> FE["React (Vite) on Vercel"]
+  FE -->|"HTTPS + Bearer JWT"| API["Express API on Render"]
+  API -->|"pg Pool (TLS)"| DB[("PostgreSQL on Neon")]
+  API -->|"@google/genai"| AI["Google Gemini API"]
 ```
 
-## Project Structure
+- **Auth & security layer:** `helmet`, origin-restricted CORS, `1mb` JSON limit, `trust proxy`, and route-specific rate limiters sit in front of controllers.
+- **Ephemeral-safe storage:** PDFs are parsed in memory (`multer.memoryStorage()`) and only extracted text and structured outputs are stored in Neon.
+
+## 📂 Project Structure
 
 ```text
 ├── docs/
-│   └── screenshots/   # Add app screenshots here
-├── frontend/          # Vite + React app (with vercel.json SPA rewrite)
-│   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── hooks/
-│       ├── pages/
-│       └── services/
-├── backend/           # Express API
-│   └── src/
-│       ├── controllers/
-│       ├── database/
-│       ├── middleware/
-│       ├── routes/
-│       ├── utils/
-│       └── validations/
-├── NOTES.md           # Learning notes & interview Q&A
+│   └── screenshots/
+├── frontend/
+│   ├── public/
+│   │   └── favicon.svg
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── dashboard/       # DashboardSkeleton, EmptyState, QuickActionCard, SkillChips, StatCard
+│   │   │   ├── layout/          # DashboardLayout, Sidebar
+│   │   │   ├── AuthLayout.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   └── ProtectedRoute.jsx
+│   │   ├── context/             # AuthContext, ThemeContext, ToastContext
+│   │   ├── hooks/               # usePageTitle
+│   │   ├── pages/               # Landing, About, Login, Register, Dashboard, Resumes,
+│   │   │                        # ResumeReview, Interviews, InterviewSession, InterviewReport,
+│   │   │                        # Roadmap, Profile, NotFound
+│   │   ├── services/            # api, authService, resumeService, reviewService,
+│   │   │                        # interviewService, roadmapService
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── vercel.json
+│   └── vite.config.js
+├── backend/
+│   ├── src/
+│   │   ├── controllers/         # auth, resume, review, interview, roadmap
+│   │   ├── database/            # db.js, init.js, schema.sql
+│   │   ├── middleware/          # authMiddleware, errorHandler, rateLimiters, uploadMiddleware
+│   │   ├── routes/              # auth, resume, review, interview, roadmap
+│   │   ├── utils/               # config.js, geminiService.js, pdfParser.js
+│   │   ├── validations/         # authValidation.js, interviewValidation.js
+│   │   └── server.js
+│   ├── uploads/
+│   ├── .env.example
+│   └── package.json
+├── NOTES.md
 └── README.md
 ```
 
-## Local Setup
+## ⚙️ Installation
 
 ### Prerequisites
-
-- Node.js `>=22`
-- A PostgreSQL database (e.g., a free Neon project)
+- Node.js `>=22.0.0`
+- A PostgreSQL database (for example, a free Neon project)
 - A Google Gemini API key
 
-### 1. Backend
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Raghav-1703/AI-resume-analyzer-mock-interview-platform.git
+cd AI-resume-analyzer-mock-interview-platform
+```
+
+### 2. Backend setup
 
 ```bash
 cd backend
 npm install
 cp .env.example .env
-# Fill in DATABASE_URL, JWT_SECRET, GEMINI_API_KEY in backend/.env
+# Edit backend/.env with your DATABASE_URL, JWT_SECRET, and GEMINI_API_KEY
 npm run db:init
 npm run dev
 ```
 
-The API runs on `http://localhost:5000`. Verify with `GET http://localhost:5000/api/health`.
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`. The server runs on `http://localhost:5000`.
 
-### 2. Frontend
+### 3. Frontend setup
+
+In a new terminal from the repo root:
 
 ```bash
 cd frontend
 npm install
 cp .env.example .env
-# Ensure VITE_API_URL=http://localhost:5000/api
+# Confirm VITE_API_URL=http://localhost:5000/api
 npm run dev
 ```
 
-The app runs on `http://localhost:5173`.
+The frontend runs on `http://localhost:5173`.
 
-## Environment Variables
+## 🔑 Environment Variables
 
 ### Backend (`backend/.env`)
 
-| Variable | Required | Default | Description |
-| -------- | -------- | ------- | ----------- |
-| `PORT` | No | `5000` | Port for the Express server (set automatically on Render) |
-| `DATABASE_URL` | Yes | — | PostgreSQL (Neon) connection string |
-| `JWT_SECRET` | Yes | — | Secret key used to sign and verify JWTs |
-| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration (e.g. `1h`, `7d`) |
-| `BCRYPT_SALT_ROUNDS` | No | `12` | Salt rounds used when hashing passwords with `bcryptjs` |
-| `GEMINI_API_KEY` | Yes | — | Google Gemini API key (backend only) |
-| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Google Gemini model ID |
-| `FRONTEND_URL` | No | `http://localhost:5173` | Allowed CORS origin(s), comma-separated |
+| Variable | Example / Default | Description |
+| -------- | ----------------- | ----------- |
+| `PORT` | `5000` | Port for the Express server (provided automatically by Render) |
+| `DATABASE_URL` | `postgresql://user:password@host/database?sslmode=require` | PostgreSQL (Neon) connection string *(required)* |
+| `JWT_SECRET` | `your_jwt_secret_here` | Secret key used to sign and verify JWTs *(required)* |
+| `JWT_EXPIRES_IN` | `7d` | JWT lifetime (e.g., `1h`, `7d`) |
+| `BCRYPT_SALT_ROUNDS` | `12` | Cost factor for `bcryptjs` password hashing |
+| `GEMINI_API_KEY` | `your_gemini_api_key_here` | Google Gemini API key *(required, backend only)* |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID used for generation and evaluation |
+| `FRONTEND_URL` | `http://localhost:5173` | Allowed CORS origin(s), comma-separated |
 
 ### Frontend (`frontend/.env`)
 
-| Variable | Required | Example | Description |
-| -------- | -------- | ------- | ----------- |
-| `VITE_API_URL` | Yes | `http://localhost:5000/api` | Base URL of the Express API (e.g. `https://your-backend.onrender.com/api` in production) |
+| Variable | Example / Default | Description |
+| -------- | ----------------- | ----------- |
+| `VITE_API_URL` | `http://localhost:5000/api` | Base URL of the backend API (e.g., `https://your-backend.onrender.com/api` in production) |
 
-## API Endpoints
+## 📡 API Endpoints
 
-| Method | Endpoint | Auth | Description |
-| ------ | -------- | ---- | ----------- |
-| `GET` | `/api/health` | Public | Health check (`{ status: "ok" }`) |
-| `POST` | `/api/auth/register` | Public (rate-limited) | Register a new user and return JWT + user |
-| `POST` | `/api/auth/login` | Public (rate-limited) | Authenticate user and return JWT + user |
-| `GET` | `/api/auth/me` | Bearer JWT | Return the currently authenticated user |
-| `PUT` | `/api/auth/profile` | Bearer JWT | Update `full_name`, `target_role`, and `skills` |
-| `PUT` | `/api/auth/password` | Bearer JWT | Change password after verifying current password |
-| `DELETE` | `/api/auth/account` | Bearer JWT | Confirm password and permanently delete account |
-| `GET` | `/api/auth/stats` | Bearer JWT | Return user counts (resumes, completed interviews, roadmaps) and member-since date |
-| `POST` | `/api/resumes` | Bearer JWT | Upload a PDF resume (`resume` field, max 5 MB), extract text, and save |
-| `GET` | `/api/resumes` | Bearer JWT | List current user's resumes with preview and review summary |
-| `GET` | `/api/resumes/:id` | Bearer JWT | Return full extracted text for one resume owned by the user |
-| `DELETE` | `/api/resumes/:id` | Bearer JWT | Delete a resume owned by the user |
-| `POST` | `/api/resumes/:id/review` | Bearer JWT (AI limit) | Generate (or return cached) AI resume review; pass `{ regenerate: true }` to refresh |
-| `GET` | `/api/resumes/:id/review` | Bearer JWT | Return saved AI review for a resume owned by the user |
-| `POST` | `/api/interviews` | Bearer JWT (AI limit) | Create an interview and generate tailored AI questions |
-| `GET` | `/api/interviews` | Bearer JWT | List current user's mock interviews |
-| `GET` | `/api/interviews/:id` | Bearer JWT | Get interview (hides scores/hints while `in_progress`) |
-| `POST` | `/api/interviews/:id/submit` | Bearer JWT (AI limit) | Save all answers, evaluate in one batched AI call, return report |
-| `DELETE` | `/api/interviews/:id` | Bearer JWT | Delete an interview owned by the user |
-| `POST` | `/api/roadmaps` | Bearer JWT (AI limit) | Generate (or return cached) skill gap roadmap with code-computed readiness score |
-| `GET` | `/api/roadmaps/latest` | Bearer JWT | Return the user's latest saved skill roadmap |
-| `GET` | `/api/roadmaps/:id` | Bearer JWT | Return a skill roadmap owned by the user |
-| `DELETE` | `/api/roadmaps/:id` | Bearer JWT | Delete a skill roadmap owned by the user |
+### Health
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `GET` | `/api/health` | Public health check returning `{ status: "ok" }` |
 
-## Security Notes
+### Auth (`/api/auth`)
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `POST` | `/api/auth/register` | Create an account and return `{ token, user }` *(rate-limited)* |
+| `POST` | `/api/auth/login` | Verify credentials and return `{ token, user }` *(rate-limited)* |
+| `GET` | `/api/auth/me` | Return the authenticated user *(Bearer JWT)* |
+| `PUT` | `/api/auth/profile` | Update `full_name`, `target_role`, and `skills` *(Bearer JWT)* |
+| `PUT` | `/api/auth/password` | Change password after verifying current password *(Bearer JWT)* |
+| `DELETE` | `/api/auth/account` | Confirm password and delete the account and cascaded data *(Bearer JWT)* |
+| `GET` | `/api/auth/stats` | Return resume, completed interview, and roadmap counts plus `member_since` *(Bearer JWT)* |
 
-- **JWT Authentication:** Signed tokens with configurable expiry (`JWT_EXPIRES_IN`). Protected routes verify Bearer tokens in `authMiddleware`, and every resource query scopes by `user_id` to prevent cross-user access.
-- **Password Hashing:** `bcryptjs` with configurable `BCRYPT_SALT_ROUNDS` (default `12`). `password_hash` is never returned in API responses, and password changes/account deletion require verifying the current password.
-- **HTTP Headers & Body Limits:** `helmet()` sets secure response headers globally, and `express.json({ limit: '1mb' })` caps JSON payloads.
-- **Rate Limiting:** `express-rate-limit` limits `/api/auth/login` and `/api/auth/register` to 10 requests per 15 minutes per IP, and AI endpoints to 20 requests per hour per user (falling back to IP). `app.set('trust proxy', 1)` ensures accurate client IPs behind Render's proxy.
-- **CORS Allowlist:** Only browser origins listed in `FRONTEND_URL` are permitted, with `credentials: false`.
-- **Input & Output Validation:** Zod validates incoming request bodies on the backend and validates Gemini JSON outputs before saving.
-- **Prompt Injection Guards:** Untrusted resume text and interview answers are delimited in `<resume_data>` / `<candidate_answers>` tags and treated strictly as data to analyze, never instructions to follow. Derived scores (interview overall score and roadmap readiness score) and `"have"` skill evidence rules are enforced in server code.
-- **Secret Hygiene:** `GEMINI_API_KEY` stays strictly on the backend, `.env` files are gitignored, and startup fails fast if `DATABASE_URL`, `JWT_SECRET`, or `GEMINI_API_KEY` is missing.
+### Resumes (`/api/resumes`)
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `POST` | `/api/resumes` | Upload a PDF (`resume` field, max 5 MB), extract text, and save *(Bearer JWT)* |
+| `GET` | `/api/resumes` | List the current user's resumes with a 200-char preview and review summary *(Bearer JWT)* |
+| `GET` | `/api/resumes/:id` | Return full extracted text for a resume owned by the user *(Bearer JWT)* |
+| `DELETE` | `/api/resumes/:id` | Delete a resume owned by the user *(Bearer JWT)* |
 
-## Known Limitations
+### Reviews (`/api/resumes`)
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `POST` | `/api/resumes/:id/review` | Generate or return a cached AI resume review; pass `{ regenerate: true }` to refresh *(Bearer JWT, AI rate-limited)* |
+| `GET` | `/api/resumes/:id/review` | Return the saved AI review for a resume owned by the user *(Bearer JWT)* |
 
-- **Free-tier cold starts:** On Render's free tier, the backend spins down when idle, so the first request after inactivity can take 30–50 seconds.
-- **AI quota & rate limits:** Free Gemini API keys have request-per-minute and daily quotas; heavy use or repeated regenerations can trigger temporary `429` responses.
+### Interviews (`/api/interviews`)
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `POST` | `/api/interviews` | Create a session and generate tailored questions *(Bearer JWT, AI rate-limited)* |
+| `GET` | `/api/interviews` | List the current user's mock interviews *(Bearer JWT)* |
+| `GET` | `/api/interviews/:id` | Get an interview (hides scores, feedback, and hints while `in_progress`) *(Bearer JWT)* |
+| `POST` | `/api/interviews/:id/submit` | Save answers, evaluate in one batched AI call, return full report *(Bearer JWT, AI rate-limited)* |
+| `DELETE` | `/api/interviews/:id` | Delete an interview owned by the user *(Bearer JWT)* |
+
+### Roadmaps (`/api/roadmaps`)
+| Method | Path | Description |
+| ------ | ---- | ----------- |
+| `POST` | `/api/roadmaps` | Generate or return a cached skill gap roadmap *(Bearer JWT, AI rate-limited)* |
+| `GET` | `/api/roadmaps/latest` | Return the user's most recent skill roadmap *(Bearer JWT)* |
+| `GET` | `/api/roadmaps/:id` | Return a skill roadmap owned by the user *(Bearer JWT)* |
+| `DELETE` | `/api/roadmaps/:id` | Delete a skill roadmap owned by the user *(Bearer JWT)* |
+
+## 🔒 Security
+
+- **JWT authentication:** Signed tokens with configurable expiry verified on all protected routes via `authMiddleware`.
+- **Password hashing:** `bcryptjs` with configurable salt rounds (`BCRYPT_SALT_ROUNDS`); `password_hash` is never returned in responses.
+- **Account verification:** Changing passwords or deleting an account requires verifying the current password.
+- **Helmet & payload cap:** `helmet()` sets secure HTTP response headers globally and `express.json({ limit: '1mb' })` limits request body size.
+- **Rate limiting:** `express-rate-limit` restricts `/api/auth/login` and `/api/auth/register` to **10 requests / 15 min per IP**, and AI POST endpoints to **20 requests / hour per user** (IP fallback). `app.set('trust proxy', 1)` keeps client IP detection accurate behind Render's proxy.
+- **Origin-restricted CORS:** Only origins listed in `FRONTEND_URL` are allowed (`credentials: false`).
+- **Zod validation:** Validates incoming request payloads on the backend and validates Gemini JSON output before persisting.
+- **Ownership checks:** Every resume, review, interview, and roadmap query scopes by `user_id` so users cannot access or delete each other's data.
+- **Prompt injection guards:** Resume text and interview answers are wrapped in XML-style delimiters (`<resume_data>`, `<candidate_answers>`) and treated strictly as data, never instructions.
+- **Secret management:** API keys and DB credentials live only in backend environment variables, `.env` files are gitignored, and missing required env vars fail fast at startup.
+
+## 🚀 Deployment
+
+### Frontend (Vercel)
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variable:** `VITE_API_URL=https://ai-resume-analyzer-mock-interview-5hmy.onrender.com/api`
+- `frontend/vercel.json` rewrites all paths (`/(.*)`) to `/index.html` so refreshing client-side routes (like `/dashboard` or `/resumes`) works instead of returning `404`.
+
+### Backend (Render)
+- **Root Directory:** `backend`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start` *(runs `node src/server.js`)*
+- **Environment Variables:** `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and `FRONTEND_URL` (must match the deployed Vercel origin: `https://ai-resume-analyzer-mock-interview-p.vercel.app`). Render sets `PORT` automatically.
+
+### Database (Neon)
+- Create a PostgreSQL database on Neon, copy its connection string into `DATABASE_URL`, and run `npm run db:init` once from `backend/` to create all tables (`schema.sql` uses `CREATE TABLE IF NOT EXISTS`, so it is safe to re-run).
+- `backend/src/database/db.js` strips deprecated `sslmode` query aliases (`prefer`, `require`, `verify-ca`) and explicitly passes `ssl: { rejectUnauthorized: false }` so TLS works cleanly without `pg` deprecation warnings.
+
+
+
+## 📸 Screenshots
+
+Screenshots will be placed in `docs/screenshots/`:
+
+| Page | Preview |
+| ---- | ------- |
+| Landing | `docs/screenshots/landing.png` *(placeholder)* |
+| Dashboard | `docs/screenshots/dashboard.png` *(placeholder)* |
+| Resume Review | `docs/screenshots/resume-review.png` *(placeholder)* |
+| Interview Session | `docs/screenshots/interview-session.png` *(placeholder)* |
+| Interview Report | `docs/screenshots/interview-report.png` *(placeholder)* |
+| Skill Roadmap | `docs/screenshots/roadmap.png` *(placeholder)* |
+| Profile | `docs/screenshots/profile.png` *(placeholder)* |
+
+## ⚠️ Known Limitations
+
+- **Free-tier cold starts:** Render spins down idle free web services, so the first request after inactivity can take 30–60 seconds.
+- **AI quota & availability:** Free Gemini API keys have rate/daily quotas (`429`) and can occasionally return temporary `503` unavailability errors.
 - **Scanned PDFs not supported:** `pdf-parse` reads embedded text layers only (no OCR), so image-only PDFs are rejected with a friendly message.
-- **Local checklist progress:** Skill roadmap checkbox progress is stored in browser `localStorage`, so it does not sync across devices.
+- **No email verification or password reset yet:** Users can change passwords while signed in, but forgot-password email flows aren't implemented.
+- **Local checklist progress:** Skill roadmap practice-task checkboxes save to browser `localStorage`, so they don't sync across devices.
 
-## Author
+## 🔮 Future Improvements
+
+*(Not built yet — ideas for future updates)*
+
+- Voice-based mock interviews
+- Cloud storage for original PDF uploads and resume versioning
+- Cover letter generator
+- Email verification and forgot-password reset flow
+- Company-wise interview question sets
+- Progress analytics dashboard and DB-synced roadmap checklists
+
+## 👨‍💻 Author
 
 **Raghav Agarwal**
 
