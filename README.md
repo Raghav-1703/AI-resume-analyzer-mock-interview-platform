@@ -135,16 +135,16 @@ Place screenshots in `docs/screenshots/`:
 
 🔮 Future Improvements
 
-Voice-based AI Interview
-Resume Versioning
-Cloud Storage for Resume Uploads
-Email Verification
-Forgot Password
-AI Career Roadmap
-AI Cover Letter Generator
-AI Job Recommendation
-Company-wise Interview Questions
-Interview Analytics Dashboard
+- Voice-based AI Interview
+- Resume Versioning
+- Cloud Storage for Resume Uploads
+- Email Verification
+- Forgot Password
+- AI Career Roadmap
+- AI Cover Letter Generator
+- AI Job Recommendation
+- Company-wise Interview Questions
+- Interview Analytics Dashboard
 
 ## 👨‍💻 Author
 
